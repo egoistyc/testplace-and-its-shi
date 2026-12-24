@@ -1,0 +1,173 @@
+.riddle-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 1rem;
+  background-color: #d9c8f7;
+  background-image:
+    linear-gradient(140deg, rgba(247, 243, 255, .78), rgba(217, 200, 247, .82)),
+    var(--riddle-wallpaper, radial-gradient(circle at 20% 20%, rgba(106, 77, 212, .22), transparent 55%));
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%, contain;
+}
+.riddle-window {
+  position: relative;
+  width: min(34rem, 100%);
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 1.4rem;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .96), rgba(250, 246, 255, .94));
+  box-shadow: 0 18px 50px rgba(53, 34, 88, .22), 0 3px 12px rgba(53, 34, 88, .08);
+  color: #2a1f5c;
+  font: 14px/1.6 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+.riddle-title {
+  margin: 0 0 1rem;
+  color: #2a1f5c;
+  font: 800 clamp(1.55rem, 5vw, 2.15rem)/1.12 'Plus Jakarta Sans', system-ui, sans-serif;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.riddle-content { min-width: 0; overflow-wrap: anywhere; }
+.riddle-question { margin: 0 0 1.25rem; color: #514762; }
+.riddle-answer-form {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin: 0 0 .65rem;
+  padding: .35rem;
+  border: 1px solid rgba(106, 77, 212, .2);
+  border-radius: 1rem;
+  background: rgba(242, 236, 255, .8);
+  box-shadow: inset 0 1px 2px rgba(53, 34, 88, .05);
+}
+.riddle-answer-form input {
+  width: 100%;
+  min-width: 0;
+  height: 2.8rem;
+  padding: .6rem .8rem;
+  border: 1px solid rgba(106, 77, 212, .2);
+  border-radius: .75rem;
+  background: rgba(255, 255, 255, .96);
+  color: #2a1f5c;
+  font: .9rem 'DM Mono', ui-monospace, monospace;
+}
+.riddle-answer-form input::placeholder { color: #8d80aa; }
+.riddle-answer-form button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: .2rem;
+  min-height: 2.8rem;
+  padding: .55rem .8rem;
+  border: 0;
+  border-radius: .75rem;
+  background: #6a4dd4;
+  color: white;
+  font: 700 .78rem 'DM Mono', ui-monospace, monospace;
+  box-shadow: 0 3px 8px rgba(106, 77, 212, .2);
+}
+.riddle-answer-form button:hover { background: #5b3fc2; }
+.riddle-answer-form button b { font-size: .95rem; }
+.riddle-feedback {
+  min-height: 1.5rem;
+  margin: 0 0 .45rem;
+  color: #b13d62;
+  font-weight: 700;
+}
+.riddle-feedback.is-correct { color: #23876e; }
+.riddle-hint {
+  display: table;
+  max-width: 100%;
+  margin: 0 0 1rem;
+  padding: .3rem .6rem;
+  border: 1px solid rgba(106, 77, 212, .12);
+  border-radius: .65rem;
+  background: #f0ebff;
+  color: #51407d;
+  font: 500 .75rem/1.5 'DM Mono', ui-monospace, monospace;
+}
+.riddle-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem 1rem;
+  align-items: center;
+  margin: 0;
+  font-size: .85rem;
+}
+.riddle-help a { color: #6a4dd4; font-weight: 700; text-decoration: none; }
+.riddle-help a:hover { text-decoration: underline; }
+.riddle-reset {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #74698c;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.riddle-next {
+  display: block;
+  width: 2.6rem;
+  height: 2.6rem;
+  margin: 1rem 0 0 auto;
+  border: 0;
+  border-radius: 50%;
+  background: #6a4dd4;
+  color: white;
+  font: 700 1.4rem/1 Arial, sans-serif;
+  box-shadow: 0 4px 10px rgba(106, 77, 212, .25);
+}
+.riddle-close {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
+  display: grid;
+  width: 2.6rem;
+  height: 2.6rem;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .82);
+  color: #51407d;
+  font: 1.5rem/1 'Plus Jakarta Sans', system-ui, sans-serif;
+  box-shadow: 0 4px 14px rgba(53, 34, 88, .12);
+  backdrop-filter: blur(12px);
+}
+.riddle-clue { margin: 0 0 1rem; }
+.riddle-clue-image {
+  display: block;
+  max-width: 100%;
+  max-height: min(45vh, 24rem);
+  margin: 0 auto;
+  border: 1px solid rgba(106, 77, 212, .15);
+  border-radius: 1rem;
+  object-fit: contain;
+  box-shadow: 0 8px 24px rgba(53, 34, 88, .12);
+}
+.riddle-clue-placeholder {
+  display: grid;
+  min-height: 8rem;
+  place-items: center;
+  padding: 1rem;
+  border: 1px dashed rgba(106, 77, 212, .3);
+  border-radius: 1rem;
+  color: #74698c;
+  font-style: italic;
+  text-align: center;
+}
+@media (max-width: 30rem) {
+  .riddle-overlay { padding: .75rem; }
+  .riddle-window { max-height: calc(100vh - 1.5rem); max-height: calc(100dvh - 1.5rem); }
+  .riddle-answer-form { gap: .35rem; }
+  .riddle-answer-form button { padding-inline: .65rem; }
+  .riddle-close { top: .7rem; right: .7rem; }
+}

@@ -206,6 +206,133 @@ async function decor() {
 }
 
 
+// Drawings page art: content/decor1/img1 ... img7 (png / webp / jpg). Transparency is kept.
+// img3 also gets a mirrored copy ("img3m") so it can repeat downwards, alternating purple->yellow / yellow->purple.
+async function decor1() {
+  const dir = 'content/decor1';
+  await mkdir(dir, { recursive: true });
+  const out = {};
+  for (const f of (await readdir(dir)).filter((f) => IMG.test(f))) {
+    const m = path.parse(f).name.match(/img\s*([1-7])/i);   // img1.png, Img3.PNG, 1797442076002_img2.png ... all fine
+    if (!m) { console.log(`  ! decor1: "${f}" is not named img1 to img7, ignored`); continue; }
+    const name = 'img' + m[1];
+    const src = await readFile(path.join(dir, f)), id = sha(src);
+    const keep = () => sharp(src).resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+    await ensure(`${id}-p`, keep);
+    out[name] = `${id}-p`;
+    if (name === 'img3') {
+      // "img3m": the box texture as ONE period that runs purple->yellow and then yellow->purple (mirrored),
+      // so repeating it downwards alternates instead of jumping from yellow straight back to purple.
+      // The mirror axes go through the middle of the first and last checker row, so the checker never doubles up.
+      const { width, height } = await sharp(src).metadata();
+      const w = width - 4, h = height - 4, row = h / 10, half = Math.round(row / 2), L = Math.round(row * 9);   // 2px outline trimmed, 10 checker rows
+      await ensure(`${id}-pm`, async () => {
+        const A = await sharp(src).extract({ left: 2, top: 2 + half, width: w, height: L }).png().toBuffer();
+        const B = await sharp(A).flip().png().toBuffer();
+        const part = (img, top, hh) => sharp(img).extract({ left: 0, top, width: w, height: hh }).png().toBuffer();
+        const [t1, t2] = await Promise.all([part(B, L - half, half), part(B, 0, L - half)]);
+        return sharp({ create: { width: w, height: 2 * L, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+          .composite([{ input: t1, left: 0, top: 0 }, { input: A, left: 0, top: half }, { input: t2, left: 0, top: half + L }])
+          .webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+      });
+      out.img3m = `${id}-pm`;
+    }
+  }
+  console.log('  drawings art: ' + (Object.keys(out).join(', ') || '(none yet, put img1 to img7 in content/decor1/)'));
+  return out;
+}
+
+// Cuts off only the fully see-through margins (coloured borders are kept). Works with any version of sharp.
+async function cutMargins(src) {
+  const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let left = info.width, top = info.height, right = -1, bottom = -1;
+  for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
+    if (data[(y * info.width + x) * info.channels + info.channels - 1] <= 10) continue;
+    left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+  }
+  const image = right < 0 ? sharp(src) : sharp(src).extract({ left, top, width: right - left + 1, height: bottom - top + 1 });
+  return image.webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+}
+
+// Home page art: content/decor2/ (png / webp / jpg). Transparency is kept.
+//   Image1 = the two checkerboards (one file): the build cuts it into "img1t" (top, small) and "img1b" (bottom, big)
+//   Image2 = green grid panel, Image3 = plaid top strip, Image4 = pill (search bar),
+//   Image5 = the two angled boxes with the flowers (storage + days of us), Image6 = purple page background,
+//   Image9 = side checker strip, Image10 = three purple squares, Image11 = big olive bar, Image12 = thin olive bar,
+//   leaf = side vines, leafbro = hanging garland, loh = berry vine, mcleaf = pixel leaves
+async function decor2() {
+  const dir = 'content/decor2';
+  await mkdir(dir, { recursive: true });
+  const out = {};
+  for (const f of (await readdir(dir)).filter((f) => IMG.test(f))) {
+    const base = path.parse(f).name;
+    const m = base.match(/image\s*(1[0-2]|[1-69])(?!\d)/i);                  // Image1.png, image12.PNG ... all fine
+    const leafName = base.match(/(leafbro|mcleaf|loh|leaf)$/i)?.[1].toLowerCase();
+    if (!m && !leafName) { console.log(`  ! decor2: "${f}" is not a known name, ignored`); continue; }
+    const name = m ? 'img' + m[1] : leafName;
+    if (leafName || ['img10', 'img11', 'img12'].includes(name)) {
+      // cut off empty transparent margins, so each picture lands exactly where the mockup has it
+      const src = await readFile(path.join(dir, f)), id = sha(src);
+      await ensure(`${id}-v`, () => cutMargins(src));
+      out[name] = `${id}-v`;
+      continue;
+    }
+    const src = await readFile(path.join(dir, f)), id = sha(src);
+    await ensure(`${id}-h`, () => sharp(src).resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 92, alphaQuality: 100 }).toBuffer());
+    out[name] = `${id}-h`;
+    if (name === 'img1') {
+      // find the two blocks by looking for the fully transparent rows between them
+      const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const rows = [];
+      for (let y = 0, start = -1; y <= info.height; y++) {
+        let solid = false;
+        if (y < info.height) for (let x = 0; x < info.width && !solid; x++) solid = data[(y * info.width + x) * info.channels + info.channels - 1] > 10;
+        if (solid && start < 0) start = y;
+        if (!solid && start >= 0) { rows.push([start, y - 1]); start = -1; }
+      }
+      if (rows.length >= 2) {
+        for (const [key, [a, b]] of [['img1t', rows[0]], ['img1b', rows[rows.length - 1]]]) {
+          await ensure(`${id}-${key}`, () => sharp(src).extract({ left: 0, top: a, width: info.width, height: b - a + 1 }).webp({ quality: 92, alphaQuality: 100 }).toBuffer());
+          out[key] = `${id}-${key}`;
+          out[key + 'Ratio'] = (info.width / (b - a + 1)).toFixed(4);
+        }
+      } else console.log('  ! decor2: could not find two checkerboards in Image1 (expected a transparent gap between them)');
+    }
+  }
+  const missing = ['img1', 'img2', 'img3', 'img4', 'img5', 'img6', 'img9', 'img10', 'img11', 'img12', 'leaf', 'leafbro', 'loh', 'mcleaf'].filter((n) => !out[n]);
+  if (missing.length) console.log('  ! home art MISSING from content/decor2: ' + missing.join(', '));
+  console.log('  home art: ' + (Object.keys(out).filter((k) => !k.endsWith('Ratio')).join(', ') || '(none yet, put Image1-6, Image9-12, leaf, leafbro, loh, mcleaf in content/decor2/)'));
+  return out;
+}
+
+// Little things page art: content/decor3/ -> gift, letter1, lo1 ... lo7
+//   lo1 side strips, lo2 top bar, lo3 title bar, lo4 big panel, lo5 background, lo6 letter tile, lo7 gift tile
+const SOFT = { lo2: 0.7, lo3: 0.6, lo4: 0.55, lo6: 0.5, lo7: 0.55 };   // how see-through each box is in the mockup
+async function decor3() {
+  const dir = 'content/decor3';
+  await mkdir(dir, { recursive: true });
+  const out = {};
+  for (const f of (await readdir(dir)).filter((f) => IMG.test(f))) {
+    const name = path.parse(f).name.match(/(gift|letter1|lo[1-7])$/i)?.[1].toLowerCase();
+    if (!name) { console.log(`  ! decor3: "${f}" is not a known name, ignored`); continue; }
+    const src = await readFile(path.join(dir, f)), id = sha(src) + '-' + name;
+    await ensure(id, async () => {
+      if (name === 'lo1' || name === 'gift' || name === 'letter1') return cutMargins(src);
+      if (!SOFT[name]) return sharp(src).resize({ width: 1920, withoutEnlargement: true }).webp({ quality: 88 }).toBuffer();
+      const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      // a solid picture gets the mockup's see-through look; one you already made see-through is left alone
+      const middle = data[(Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * 4 + 3];
+      if (middle >= 250) for (let i = 3; i < data.length; i += 4) data[i] = Math.round(data[i] * SOFT[name]);
+      return sharp(data, { raw: info }).webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+    });
+    out[name] = id;
+  }
+  const missing = ['gift', 'letter1', 'lo1', 'lo2', 'lo3', 'lo4', 'lo5', 'lo6', 'lo7'].filter((n) => !out[n]);
+  if (missing.length) console.log('  ! little things art MISSING from content/decor3: ' + missing.join(', '));
+  console.log('  little things art: ' + (Object.keys(out).join(', ') || '(none yet)'));
+  return out;
+}
+
 const MC_RESERVED = ['paper', 'crafting', 'hotbar'];
 // Minecraft items: content/minecraft/<name>.png (make the background transparent yourself).
 async function minecraft() {
@@ -242,12 +369,14 @@ async function letters() {
 console.log('Building…');
 const content = {
   gallery: await images('gallery'),
-  screenshots: await images('screenshots'),
   letters: await letters(),
   stickers: await stickers(),
   songs: await songs(),
   gifts: await gifts(),
   decor: await decor(),
+  decor1: await decor1(),
+  decor2: await decor2(),
+  decor3: await decor3(),
   mc: await minecraft(),
 };
 let usedBytes = 0;

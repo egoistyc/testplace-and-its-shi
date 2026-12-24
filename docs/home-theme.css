@@ -1,0 +1,140 @@
+/* =========================================================================
+   HOME PAGE  ·  data-theme="home"   (copies the mockup, measured in its 480x360 pixels)
+   Only the Home page is touched: every rule is scoped to body[data-theme="home"].
+   The whole page is ONE 480x338 stage (the mockup minus its white top/bottom edges) that scales to fit the window (no scrolling),
+   1 "u" = 1/480 of the stage width. Positions below are the mockup's pixel numbers.
+
+   Art (content/decor2 -> --hm-img1t, --hm-img1b, --hm-img2 ... --hm-img6):
+     Image1 two checkerboards (cut in two by the build)   Image2 green panel
+     Image3 plaid top strip (nav)   Image4 pill (search bar)
+     Image5 the two angled boxes (storage left / days of us)   Image6 page background
+     Image9 side strips   Image10 three squares (buttons)   Image11 greeting box   Image12 quote bar
+     leaf side vines   leafbro garland   loh berry vine   mcleaf pixel leaves
+========================================================================= */
+body[data-theme="home"] {
+  --u: min(calc(100vw / 480), calc(100vh / 338));
+  --ink-home: #2a1f5c;
+  overflow: hidden;
+}
+html body[data-theme="home"] {
+  background-color: #c3b1f5;
+  background-image: var(--hm-img6);
+  background-repeat: repeat;
+  background-position: top center;
+  background-size: min(100%, 1100px) auto;
+}
+html body[data-theme="home"] .scene[data-scene="home"] { opacity: 0; }
+body[data-theme="home"] #app { position: relative; width: calc(var(--u) * 480); height: calc(var(--u) * 338); max-width: none; margin: 0 auto; padding: 0; }
+#v-home.hm { position: absolute; inset: 0; padding: 0; pointer-events: none; }
+#v-home.hm button, #v-home.hm input, #v-home.hm .hm-nonsense-list { pointer-events: auto; }
+
+/* every piece: position in mockup pixels (y is mockup y minus 11) */
+#v-home [class^="hm-"]:not(.hm-fit), #v-home .hm-stats { box-sizing: border-box; }
+.hm-panel, .hm-check, .hm-squares, .hm-notebar, .hm-mc, .hm-loh, .hm-garland, .hm-greet, .hm-nonsense-list, .hm-stats {
+  position: absolute;
+  left: calc(var(--u) * var(--x)); top: calc(var(--u) * var(--y));
+  width: calc(var(--u) * var(--w)); height: calc(var(--u) * var(--h));
+  background-repeat: no-repeat; background-size: 100% 100%;
+}
+/* z-order, bottom to top: panel, checkerboards, squares + bars, pixel leaves, berries, garland, greeting box, nav */
+.hm-panel { --x: 32; --y: 91.6; --w: 354; --h: 247; z-index: 1; height: calc(100vh - var(--u) * 91.6); background: var(--hm-img2) 0 0 / 100% auto repeat-y; }
+.hm-check { z-index: 2; }
+.hm-check-top { --x: 290.6; --y: 83; --w: 160; --h: 79; background-image: var(--hm-img1t); }
+.hm-check-bottom { --x: 287.6; --y: 187.6; --w: 160; --h: 133.4; background-image: var(--hm-img1b); }
+.hm-squares { --x: 47; --y: 137; --w: 208; --h: 76; z-index: 3; background-image: var(--hm-img10); }
+.hm-notebar { --x: 46.4; --y: 216.4; --w: 186.4; --h: 17.2; z-index: 3; background-image: var(--hm-img12); padding: calc(var(--u) * 1) calc(var(--u) * 4); }
+.hm-mc { z-index: 4; background-image: var(--hm-mcleaf); }
+/* three small leaf blocks, same size as the top-right one, stepped like the mockup */
+.hm-mc-mid { --x: 219; --y: 110; --w: 91; --h: 94; background-image: var(--hm-mcleaf), var(--hm-mcleaf), var(--hm-mcleaf); background-size: calc(var(--u) * 47) calc(var(--u) * 47); background-position: 0 calc(var(--u) * 7), calc(var(--u) * 44) 0, calc(var(--u) * 44) calc(var(--u) * 47); }
+.hm-mc-top { --x: 379; --y: 56; --w: 47; --h: 47; }
+.hm-loh { --x: 422.5; --y: 56; --w: 35; --h: 87; z-index: 5; background-image: var(--hm-loh); }
+.hm-garland { --x: 146; --y: 114; --w: 154; --h: 38; z-index: 5; background-image: var(--hm-leafbro); }
+.hm-greet { --x: 53; --y: 71; --w: 258; --h: 46; z-index: 6; background-image: var(--hm-img11); padding: calc(var(--u) * 2.5) calc(var(--u) * 7); }
+
+/* text that grows to fill its box: sizes are in em, app.js picks the px size */
+.hm-fit { display: flex; flex-direction: column; justify-content: center; overflow: hidden; line-height: 1.1; font-family: 'Plus Jakarta Sans', sans-serif; }
+.hm-fit > * { flex: none; margin: 0; white-space: nowrap; }
+
+.hm-greet .hm-fit { width: 100%; height: 100%; color: #fff; text-shadow: 0 .06em .12em rgba(30,45,10,.55); }
+.hm-greet h1 { font: inherit; font-weight: 800; letter-spacing: -.02em; color: inherit; }
+.hm-greet h1 span { display: block; }
+#hello { font-size: 1.5em; }
+.hm-welcome { font-size: 1.15em; }
+.hm-greet #heroClock { font: .65em 'DM Mono', monospace; opacity: .9; }
+
+.hm-notebar p { font-weight: 700; font-size: 1em; color: #fff; text-align: center; text-shadow: 0 .06em .12em rgba(30,45,10,.6); }
+
+/* the three squares are the buttons */
+.hm-squares button { position: absolute; top: 0; height: 100%; width: 30.8%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 3); padding: 0; border: 0; background: transparent; color: #fff; text-shadow: 0 1px 4px rgba(40,0,90,.65); transition: background .15s, transform .15s; }
+.hm-squares button:nth-child(1) { left: 0; }
+.hm-squares button:nth-child(2) { left: 34.6%; }
+.hm-squares button:nth-child(3) { left: 69.2%; }
+.hm-squares button:hover, .hm-squares button:focus-visible { background: rgba(255,255,255,.18); transform: translateY(calc(var(--u) * -1.5)); }
+.hm-squares span { font: 800 calc(var(--u) * 11.5)/1.05 'Plus Jakarta Sans', sans-serif; }
+.hm-squares small { font: 500 calc(var(--u) * 6)/1.1 'DM Mono', monospace; color: #fff; }
+
+/* search bar = Image4 pill */
+.hm-nonsense-list { --x: 301.4; --y: 197; --w: 137.2; --h: 30.6; z-index: 3; }
+.hm-nonsense-list .easter-egg-form,
+body[data-theme="home"] .hm-nonsense-list .easter-egg-form { display: flex; align-items: center; gap: calc(var(--u) * 2.5); width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0 3% 0 6%; border: 0; border-radius: 0; background: var(--hm-img4) 0 0 / 100% 100% no-repeat; box-shadow: none; }
+.hm-nonsense-list .easter-egg-form > span { font-size: calc(var(--u) * 10); line-height: 1; color: #4b3a86; }
+.hm-nonsense-list .easter-egg-form input { flex: 1; min-width: 0; width: 100%; padding: 0; font: 500 calc(var(--u) * 6.3) 'DM Mono', monospace; color: var(--ink-home); }
+.hm-nonsense-list .easter-egg-form input::placeholder { color: #5f4b9e; }
+.hm-nonsense-list .easter-egg-form button { flex: none; width: auto; min-width: 0; height: 74%; aspect-ratio: 1; padding: 0; font-size: calc(var(--u) * 10); }
+.hm-nonsense-list .easter-egg-status { margin: calc(var(--u) * 1.5) 0 0; padding: calc(var(--u) * 2) calc(var(--u) * 3); border-radius: calc(var(--u) * 4); background: rgba(255,255,255,.92); font-size: calc(var(--u) * 6); line-height: 1.3; }
+.hm-nonsense-list > button { display: none; }
+
+/* Image5: box 1 storage left, box 2 days of us */
+.hm-stats { --x: 24; --y: 234; --w: 221; --h: 87; z-index: 7; background-image: var(--hm-img5); }
+.hm-stat { position: absolute; left: 5%; color: var(--ink-home); }
+.hm-stat-1 { top: 17%; height: 38%; width: 76%; }
+.hm-stat-2 { top: 61%; height: 37%; width: 89%; }
+.hm-stat-title { font-weight: 800; font-size: 1em; color: #4b32a8; }
+.hm-bars { display: grid; grid-template-columns: auto auto; justify-content: space-between; column-gap: 1em; }
+.hm-barlabel { font: .65em/1.2 'DM Mono', monospace; color: #4b3a86; }
+.hm-bars b { display: block; font-size: 1.15em; font-weight: 800; }
+.hm-bars b::after { content: ' free'; font-size: .65em; font-weight: 600; }
+.hm-stat .archive-progress { display: block; width: 100%; height: .25em; }
+.hm-stat-2 .hm-stat-title { font-size: .65em; }
+.hm-days { display: block; font-weight: 800; font-size: 1.2em; }
+
+/* side frames: Image9 checker strip with the leaf vine on it, pinned to the window edges */
+.hm-side i, .hm-side b { position: fixed; top: 0; bottom: 0; pointer-events: none; }
+.hm-side i { z-index: 8; width: calc(var(--u) * 40); background: var(--hm-img9) 0 0 / 100% auto repeat-y; }
+.hm-side b { z-index: 9; width: calc(var(--u) * 31); background: var(--hm-leaf) 0 0 / 100% auto repeat-y; }
+.hm-side-l i { left: calc(var(--u) * -24); }
+.hm-side-r i { right: calc(var(--u) * -25); }
+.hm-side-l b { left: 0; }
+.hm-side-r b { right: 0; }
+
+/* header = Image3 plaid strip */
+body[data-theme="home"] header.sticky { position: absolute; z-index: 30; left: calc(var(--u) * 33); top: calc(var(--u) * 16.6); width: calc(var(--u) * 416); height: calc(var(--u) * 39.4); margin: 0; padding: 0 calc(var(--u) * 5); display: flex; flex-direction: column; justify-content: center; border: 0; border-radius: 0; background: var(--hm-img3) 0 0 / 100% 100% no-repeat; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body[data-theme="home"] header > .flex { flex-wrap: nowrap; gap: calc(var(--u) * 3); }
+body[data-theme="home"] header > nav { display: none; }
+body[data-theme="home"] header nav[aria-label="Main pages"] { display: flex; flex: none; gap: 0; padding: calc(var(--u) * 1.2); }
+body[data-theme="home"] header #logo { flex: none; gap: calc(var(--u) * 2); padding: calc(var(--u) * 1.5) calc(var(--u) * 3.5) calc(var(--u) * 1.5) calc(var(--u) * 1.5); border: 1px solid rgba(255,255,255,.9); border-radius: calc(var(--u) * 6); background: rgba(255,255,255,.85); white-space: nowrap; }
+body[data-theme="home"] header #logo > span:first-child { width: calc(var(--u) * 14); height: calc(var(--u) * 14); font-size: calc(var(--u) * 8); border-radius: calc(var(--u) * 4); }
+body[data-theme="home"] header #logo .font-display { font-size: calc(var(--u) * 7.5); line-height: 1.2; }
+body[data-theme="home"] header #logo .font-mono { display: none; }
+body[data-theme="home"] header .nav-tab { padding: calc(var(--u) * 3) calc(var(--u) * 3.6); font-size: calc(var(--u) * 6.6); line-height: 1.3; font-weight: 700; white-space: nowrap; }
+body[data-theme="home"] header .nav-tab:not(.is-active):hover { background: rgba(255,255,255,.75); color: #4b32a8; }
+body[data-theme="home"] header .nav-tab.is-active { box-shadow: 0 6px 16px -6px rgba(74,29,110,.6); }
+body[data-theme="home"] header > .flex > div { min-width: 0; gap: calc(var(--u) * 2); }
+body[data-theme="home"] header .connection-status { min-width: 0; gap: calc(var(--u) * 2); padding: calc(var(--u) * 3) calc(var(--u) * 3); }
+body[data-theme="home"] header #liveSt { overflow: hidden; max-width: calc(var(--u) * 62); text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--u) * 5.8); line-height: 1.4; }
+body[data-theme="home"] header #clockChip { display: inline-flex; white-space: nowrap; padding: calc(var(--u) * 3) calc(var(--u) * 3); font-size: calc(var(--u) * 5.8); line-height: 1.4; }
+body[data-theme="home"] header #lock { padding: calc(var(--u) * 3) calc(var(--u) * 4); font-size: calc(var(--u) * 6.6); line-height: 1.3; }
+body[data-theme="home"] header .text-dusk { color: #4b3a86; }
+
+/* labels sit low in the squares so the pixel leaves never hide them */
+.hm-squares button { justify-content: flex-end; padding-bottom: calc(var(--u) * 5); }
+/* wishes + stickers move to the bottom right on Home, so they don't cover the days of us */
+body[data-theme="home"] #wishesTab { display: none; }   /* wishes is the middle square on Home */
+body[data-theme="home"] #app ~ div.fixed.bottom-4.left-4 { left: auto; right: 1rem; bottom: 4.5rem; }
+/* the square art stays under the leaves; only its words sit on top of them */
+.hm-squares { z-index: auto; background-image: none; }
+.hm-squares::before { content: ''; position: absolute; inset: 0; z-index: 3; background: var(--hm-img10) 0 0 / 100% 100% no-repeat; }
+.hm-squares button { z-index: 6; }
+/* side frames run the whole window height */
+#v-home.hm { animation: none; transform: none; }   /* so the frames can stick to the screen edges */
+.hm-side i, .hm-side b { position: fixed; top: 0; bottom: 0; }

@@ -50,7 +50,7 @@ nav button:hover { background: var(--lav); } nav button.on { background: var(--p
 #liveSt, #decorSt { display: block; margin-bottom: .6rem; }
 
 /* picture frames: lace, stitching and bows */
-#g-gallery, #g-screenshots { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1.8rem 1.4rem; padding: .8rem 0; }
+#g-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1.8rem 1.4rem; padding: .8rem 0; }
 .tile { position: relative; padding: 18px 16px 10px; border: 2px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 rgba(42,27,77,.35); transform: rotate(-1.2deg); text-align: left;
   background-image: var(--bow), var(--bow), var(--bow), var(--bow); background-size: 38px 26px; background-repeat: no-repeat;
   background-position: -6px -4px, right -6px top -4px, -6px bottom -4px, right -6px bottom -4px; }
@@ -230,7 +230,7 @@ nav button.on { background: #d9eeee; color: #1d5e63; }
 .store { max-width: none; grid-template-columns: 1fr 1fr; gap: .2rem .8rem; }
 .store progress { height: .55rem; accent-color: #69b8bc; }
 .store small { grid-column: 1 / -1; font-size: .72rem; }
-#g-gallery, #g-screenshots { margin-top: .6rem; }
+#g-gallery { margin-top: .6rem; }
 #v-stuff > h2 { font-family: var(--body); font-size: 1.5rem; }
 .stuff-intro { font-family: var(--body); }
 @media (max-width: 42rem) {
@@ -250,7 +250,7 @@ nav button.on { background: #d9eeee; color: #1d5e63; }
 
 /* soft contrast for controls and copy over custom page backgrounds */
 nav { width: fit-content; max-width: 100%; padding: .3rem; border: 1px solid rgba(255,255,255,.42); border-radius: 999px; background: rgba(255,255,255,.28); box-shadow: 0 4px 18px rgba(37,25,61,.08); backdrop-filter: blur(10px); }
-#v-gallery, #v-screenshots, #v-stuff { padding: clamp(.85rem, 2.5vw, 1.4rem); border: 1px solid rgba(255,255,255,.46); border-radius: 1.15rem; background: rgba(255,255,255,.3); box-shadow: 0 8px 24px rgba(37,25,61,.08); backdrop-filter: blur(10px); }
+#v-gallery, #v-stuff { padding: clamp(.85rem, 2.5vw, 1.4rem); border: 1px solid rgba(255,255,255,.46); border-radius: 1.15rem; background: rgba(255,255,255,.3); box-shadow: 0 8px 24px rgba(37,25,61,.08); backdrop-filter: blur(10px); }
 .up { color: #302541; background: rgba(255,255,255,.62); border-color: rgba(255,255,255,.78); box-shadow: 0 5px 18px rgba(37,25,61,.1); backdrop-filter: blur(12px); }
 .up input:not([type="color"]) { background: rgba(255,255,255,.94); }
 .up label, .up small { color: #514762; }

@@ -195,3 +195,20 @@ body.mc-aiming::after{content:'';position:fixed;inset:0;z-index:64;pointer-event
 .grid:has(.tile.fr){grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2rem 1rem}
 @media(max-width:48rem){.grid:has(.tile.fr){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:26rem){.grid:has(.tile.fr){grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* paint button lives on the right edge, just under the items tab (same look), instead of the bottom row */
+#paintTab:not([hidden]){
+  position:fixed;right:0;left:auto;bottom:auto;top:calc(42vh + 110px);z-index:8;
+  display:block;margin:0;
+  padding:10px 6px;
+  border:2px solid #45325f;border-right:0;border-radius:6px 0 0 6px;
+  background:linear-gradient(145deg,#eee5ff,#cbb6ef);
+  color:#38264f;
+  font:600 13px/1 var(--mcf);
+  writing-mode:vertical-rl;
+  box-shadow:inset 2px 2px #fff,inset -2px -2px #967bbd,-4px 5px 14px #21133355;
+  backdrop-filter:none;
+  transition:padding .2s ease;
+}
+#paintTab:not([hidden]):hover{transform:none;padding-right:10px}
+body:has(#paint.open) #paintTab{display:none}

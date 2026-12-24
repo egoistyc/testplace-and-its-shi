@@ -15,13 +15,11 @@ const today = () => new Date().toLocaleDateString('en-CA');
 const dev = ls.get('pp-dev') || (() => { const d = crypto.randomUUID(); ls.set('pp-dev', d); return d; })();
 const me = () => dev; // per-device id, only used for "undo mine"
 let key, authPw, manifest, token;
-const S = { letters: new Map(), stk: new Map(), str: new Map(), imgs: new Map(), sav: new Map(), frm: new Map(), hid: new Set(), nns: new Map(), last: 0, dirtyImg: false };
+const S = { letters: new Map(), stk: new Map(), str: new Map(), imgs: new Map(), sav: new Map(), frm: new Map(), hid: new Set(), last: 0, dirtyImg: false };
 try { JSON.parse(ls.get('pp-frm') || '[]').forEach(([k, v]) => S.frm.set(k, v)); JSON.parse(ls.get('pp-hid') || '[]').forEach((k) => S.hid.add(k)); } catch {}   // frame colours + deleted drawings (also kept on this device)
 const keepFrm = () => { ls.set('pp-frm', JSON.stringify([...S.frm])); ls.set('pp-hid', JSON.stringify([...S.hid])); };
 try { JSON.parse(ls.get('pp-stk') || '[]').forEach(([k, v]) => S.stk.set(k, v)); } catch {}
 const keepStk = () => ls.set('pp-stk', JSON.stringify([...S.stk]));
-try { JSON.parse(ls.get('pp-nns') || '[]').forEach(([k, v]) => S.nns.set(k, v)); } catch {}
-const keepNns = () => ls.set('pp-nns', JSON.stringify([...S.nns]));
 let wishes = [];
 try { wishes = JSON.parse(ls.get('pp-wishes') || '[]'); if (!Array.isArray(wishes)) wishes = []; } catch {}
 
@@ -56,7 +54,7 @@ async function login(pass) {
   key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
   authPw = [...bits.slice(32)].map((x) => x.toString(16).padStart(2, '0')).join('');
   manifest = JSON.parse(new TextDecoder().decode(await dec('manifest.enc', true)));
-  manifest.gifts ??= []; manifest.stickers ??= []; manifest.songs ??= []; manifest.decor ??= {}; manifest.mc ??= {}; // older builds lack these
+  manifest.gifts ??= []; manifest.stickers ??= []; manifest.songs ??= []; manifest.decor ??= {}; manifest.decor1 ??= {}; manifest.decor2 ??= {}; manifest.decor3 ??= {}; manifest.mc ??= {}; // older builds lack these
 }
 
 /* ---------- live sync: an encrypted, append-only log in Supabase ---------- */
@@ -93,8 +91,6 @@ function apply(o) {
   else if (o.t === 'sav') o.del ? S.sav.delete(o.u) : S.sav.set(o.u, o);
   else if (o.t === 'frm') { S.frm.set(o.id, o.c); S.dirtyImg = true; keepFrm(); }
   else if (o.t === 'hide') { S.hid.add(o.id); S.dirtyImg = true; keepFrm(); }
-  else if (o.t === 'nns') { S.nns.set(o.u, o); keepNns(); }
-  else if (o.t === 'nndel') { S.nns.delete(o.u); keepNns(); }
   else if (o.t === 'pot') window.mcPot && window.mcPot(o);
 }
 let busy = false;
@@ -105,8 +101,8 @@ async function poll() {
     if (!r.ok) throw new Error(`read failed (${r.status}) ${(await r.text()).slice(0, 140)}`);
     const rows = await r.json(); let bad = 0;
     for (const row of rows) { S.last = row.id; try { apply(await decJ(row.data)); } catch { bad++; } }
-    if (rows.length) { redraw(); renderStk(); renderLetters(); renderSaved(); renderNonsense(); renderHomeNonsense(); }
-    if (S.dirtyImg) { S.dirtyImg = false; grid('gallery'); grid('screenshots'); home(); renderHomeNonsense(); }
+    if (rows.length) { redraw(); renderStk(); renderLetters(); renderSaved(); renderHomeNonsense(); }
+    if (S.dirtyImg) { S.dirtyImg = false; grid('gallery'); home(); renderHomeNonsense(); }
     setSt(bad ? `live: ${bad} items could not be decrypted (different passphrase?)` : 'live ✓ connected', !bad);
   } catch (e) { setSt('live error: ' + e.message, false); } finally { busy = false; }
 }
@@ -158,8 +154,10 @@ function mkUp(sec) {
 function storageBar() {
   const up = [...S.imgs.values(), ...S.sav.values()].reduce((n, o) => n + (o.sz || 0), 0), mb = (x) => (x / 1048576).toFixed(1);
   $('#store').value = manifest.used || 0; $('#store2').value = up;
-  $('#archiveUsed').textContent = `${mb(manifest.used || 0)} MB / 1 GB`;
-  $('#uploadsUsed').textContent = `${mb(up)} MB / about 1 GB`;
+  const left = (x) => `${Math.floor(Math.max(0, 1073741824 - x) / 1048576)} MB`;
+  $('#archiveUsed').textContent = left(manifest.used || 0);
+  $('#uploadsUsed').textContent = left(up);
+  fitHome();
   $('#storeTxt').textContent = `Built archive: ${mb(manifest.used || 0)} MB of 1 GB · uploads: ${mb(up)} MB of about 1 GB (encrypted sizes)`;
 }
 
@@ -184,7 +182,7 @@ function framedTile(it, im, open) {
   const mk = (tag, cls, title, fn, txt) => { const b = document.createElement(tag); b.className = cls; if (txt) b.textContent = txt; if (fn) { b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.onclick = (e) => { e.stopPropagation(); fn(); }; } return b; };
   const del = mk('button', 'frx', 'delete this drawing', () => {
     if (!confirm('Delete "' + (it.title || 'this drawing') + '" for both of you?')) return;
-    S.hid.add(it.id); keepFrm(); t.classList.add('gone'); setTimeout(() => { grid('gallery'); grid('screenshots'); storageBar(); }, 260); send({ t: 'hide', id: it.id });
+    S.hid.add(it.id); keepFrm(); t.classList.add('gone'); setTimeout(() => { grid('gallery'); storageBar(); }, 260); send({ t: 'hide', id: it.id });
   }, '\u2715');
   im.className = 'frpic'; im.onclick = open;
   const body = document.createElement('div'); body.className = 'frp'; body.dataset.stickerKey = 'gallery:' + it.id; body.append(im);
@@ -245,12 +243,14 @@ function gifts() {
 }
 function renderLetters() {
   const el = $('#inv'), t = today(); el.innerHTML = '';
+  const boxes = document.createElement('div'), mail = document.createElement('div');   // gifts on the left, letters on the right
+  boxes.className = 'lt-gifts'; mail.className = 'lt-letters'; el.append(boxes, mail);
   gifts().forEach((g, i) => {
     const sealed = g.unlock && g.unlock > t, b = document.createElement('button');
-    const isL = g.kind === 'letter';
-    b.className = 'slot' + (isL ? ' letter' : '') + (sealed ? ' sealed' : ''); b.title = g.title;
-    b.innerHTML = (isL ? (D.envelope ? `<img src="${D.envelope}" alt="">` : ENV) : D.giftbox ? `<img src="${D.giftbox}" alt="">` : BOX(BOXC[i % BOXC.length])) + '<span></span>'; b.lastChild.textContent = (sealed ? '🔒 ' : '') + g.title;
-    b.onclick = () => openGift(g, sealed); el.append(b);
+    const isL = g.kind === 'letter', art = isL ? D['lt-letter1'] || D.envelope : D['lt-gift'] || D.giftbox;
+    b.type = 'button'; b.className = 'slot' + (isL ? ' letter' : '') + (sealed ? ' sealed' : ''); b.title = g.title;
+    b.innerHTML = (art ? `<img src="${art}" alt="">` : isL ? ENV : BOX(BOXC[i % BOXC.length])) + '<span></span>'; b.lastChild.textContent = (sealed ? '🔒 ' : '') + g.title;
+    b.onclick = () => openGift(g, sealed); (isL ? mail : boxes).append(b);
   });
 }
 function openGift(g, sealed) {
@@ -269,10 +269,10 @@ function openGift(g, sealed) {
   else if (g.kind === 'emerald' && window.mcWall) window.mcWall(g, gb, { dec, manifest, D });
   else gb.textContent = 'still empty… maybe later 🎁';
   renderStk();
-  v.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  v.scrollTop = 0;
 }
 function letter(g, gb) {
-  gb.innerHTML = '<button class="env" aria-label="open the letter">' + (D.envelope ? `<img src="${D.envelope}" alt="">` : ENV) + '<small>tap to open</small></button><div class="paper" hidden><div class="pb"></div><small></small></div>';
+  gb.innerHTML = '<button class="env" aria-label="open the letter">' + (D['lt-letter1'] || D.envelope ? `<img src="${D['lt-letter1'] || D.envelope}" alt="">` : ENV) + '<small>tap to open</small></button><div class="paper" hidden><div class="pb"></div><small></small></div>';
   gb.querySelector('.env').onclick = async () => {
     gb.querySelector('.env').hidden = true; const p = gb.querySelector('.paper'); p.hidden = false;
     p.querySelector('.pb').textContent = g.body ?? new TextDecoder().decode(await dec(g.file + '.enc'));
@@ -287,37 +287,64 @@ function dl(g, gb) {
   const ready = (async () => { url = URL.createObjectURL(new Blob([await dec(g.id + '.enc')], { type: g.mime || 'application/octet-stream' })); im.src = url; })();
   gb.querySelector('.btn').onclick = async () => { await ready; const a = document.createElement('a'); a.href = url; a.download = g.name; a.click(); };
 }
+let DICT = null;   // english word list for guess-it, loaded once the first time the game opens (words.txt)
+const getDict = () => (DICT ||= fetch('words.txt').then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => new Set(t.split('\n'))).catch(() => null));
 function wordle(g, gb) {
-  const w = (g.word || '').toLowerCase().replace(/[^a-z]/g, ''), N = w.length, MAX = 6, sk = 'pp-w-' + g.title;
+  // "word" can be one word (classic) or a whole sentence. Spaces become gaps, punctuation is shown as-is, only a-z are guessed.
+  const raw = String(g.sentence || g.word || '').trim().replace(/\s+/g, ' '), w = raw.toLowerCase().replace(/[^a-z]/g, ''), N = w.length;
+  const sentence = raw.includes(' ') || !!g.sentence, MAX = Math.max(1, Math.floor(+g.tries) || (sentence ? 8 : 6)), sk = 'pp-w-' + g.title;
   if (!N) { gb.textContent = 'no word set yet (edit content/gifts.json)'; return; }
-  let gs = []; try { gs = JSON.parse(ls.get(sk) || '[]'); } catch {} let cur = '';
+  const words = raw.split(' ').map((t) => [...t].map((ch) => (/[a-z]/i.test(ch) ? { l: true } : { l: false, ch })));
+  const chunks = words.map((wd) => wd.filter((p) => p.l).length).filter(Boolean), mine = new Set(raw.toLowerCase().split(' ').map((t) => t.replace(/[^a-z]/g, '')).filter(Boolean));
+  const dictP = g.dict === false ? Promise.resolve(null) : getDict();   // "dict": false in gifts.json turns the word check off
+  let gs = []; try { gs = JSON.parse(ls.get(sk) || '[]').filter((x) => typeof x === 'string' && x.length === N); } catch {} let cur = '';
   const score = (x) => { const r = Array(N).fill(0), left = {}; for (let i = 0; i < N; i++) { if (x[i] === w[i]) r[i] = 2; else left[w[i]] = (left[w[i]] || 0) + 1; } for (let i = 0; i < N; i++) if (!r[i] && left[x[i]] > 0) { r[i] = 1; left[x[i]]--; } return r; };
   const won = () => gs.includes(w), over = () => won() || gs.length >= MAX;
-  gb.innerHTML = '<p class="gn"></p><div class="wg"></div><div class="kb"></div><p class="wm"></p>';
-  gb.querySelector('.gn').textContent = g.hint || `${N} letters, ${MAX} tries`;
-  const grid = gb.querySelector('.wg'), kb = gb.querySelector('.kb'), msg = gb.querySelector('.wm');
+  gb.innerHTML = '<p class="gn"></p><p class="wm" role="status" aria-live="polite"></p><div class="wg"></div><p class="wcount"></p><div class="kb"></div>';
+  gb.classList.add('wgame'); gb.classList.toggle('wsent', sentence);
+  gb.querySelector('.gn').textContent = g.hint || (sentence ? `a whole sentence: ${N} letters, ${MAX} tries` : `${N} letters, ${MAX} tries`);
+  const grid = gb.querySelector('.wg'), kb = gb.querySelector('.kb'), msg = gb.querySelector('.wm'), count = gb.querySelector('.wcount');
   const press = (k) => {
     if (over()) return; msg.textContent = '';
-    if (k === 'Enter') { if (cur.length === N) { gs.push(cur); cur = ''; ls.set(sk, JSON.stringify(gs)); } else msg.textContent = `need ${N} letters`; }
+    if (k === 'Enter') { if (cur.length === N) { check(); return; } else msg.textContent = `need ${N} letters (${cur.length}/${N})`; }
     else if (k === 'Backspace') cur = cur.slice(0, -1);
     else if (/^[a-z]$/i.test(k) && cur.length < N) cur += k.toLowerCase();
     draw();
   };
+  let busy = false;
+  async function check() {   // every word of the guess must be a real english word (or one of the answer's own words)
+    if (busy) return; busy = true; const D = await dictP, x = cur; busy = false;
+    if (D && over() === false && x === cur) {
+      let at = 0;
+      for (const n of chunks) { const c = x.slice(at, at + n); at += n; if (!D.has(c) && !mine.has(c)) { msg.textContent = `“${c}” isn’t a word`; grid.classList.remove('shake'); void grid.offsetWidth; grid.classList.add('shake'); return; } }
+    }
+    if (over() || x !== cur || cur.length !== N) return;
+    gs.push(cur); cur = ''; ls.set(sk, JSON.stringify(gs)); draw();
+  }
   function draw() {
     grid.innerHTML = ''; kb.innerHTML = ''; const best = {};
-    for (let i = 0; i < MAX; i++) {
-      const row = document.createElement('div'); row.className = 'wr';
-      const x = gs[i] ?? (i === gs.length ? cur : ''), sc = gs[i] ? score(gs[i]) : null;
-      for (let j = 0; j < N; j++) { const c = document.createElement('div'); c.className = 'wc' + (sc ? ' c' + sc[j] : ''); c.textContent = x[j] || ''; row.append(c); if (sc) best[x[j]] = Math.max(best[x[j]] ?? 0, sc[j]); }
-      grid.append(row);
-    }
+    const buildRow = (x, sc, active) => {
+      const row = document.createElement('div'); row.className = 'wr' + (sentence ? ' ws' : ''); let k = 0;
+      for (const wd of words) {
+        const grp = document.createElement('span'); grp.className = 'ww';
+        for (const p of wd) {
+          if (p.l) { const c = document.createElement('div'); c.className = 'wc' + (sc ? ' c' + sc[k] : '') + (active && k === x.length ? ' cur' : ''); c.textContent = x[k] || ''; grp.append(c); if (sc) best[x[k]] = Math.max(best[x[k]] ?? 0, sc[k]); k++; }
+          else { const s = document.createElement('span'); s.className = 'wp'; s.textContent = p.ch; grp.append(s); }
+        }
+        row.append(grp);
+      }
+      return row;
+    };
+    for (let i = 0; i < MAX; i++) grid.append(buildRow(gs[i] ?? (i === gs.length ? cur : ''), gs[i] ? score(gs[i]) : null, i === gs.length && !over()));
     for (const r of ['qwertyuiop', 'asdfghjkl', '<zxcvbnm>']) {
       const d = document.createElement('div'); d.className = 'wr';
       for (const ch of r) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wk' + (best[ch] !== undefined ? ' c' + best[ch] : ''); b.textContent = ch === '<' ? '⏎' : ch === '>' ? '⌫' : ch; b.onclick = () => press(ch === '<' ? 'Enter' : ch === '>' ? 'Backspace' : ch); d.append(b); }
       kb.append(d);
     }
-    if (won()) msg.textContent = g.reward || 'you got it! 💜';
-    else if (gs.length >= MAX) { msg.textContent = `out of tries. the word was “${w}”. `; const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'try again'; b.onclick = () => { gs = []; cur = ''; ls.set(sk, '[]'); draw(); }; msg.append(b); }
+    count.textContent = sentence && !over() ? `${cur.length} / ${N} letters · try ${Math.min(gs.length + 1, MAX)} of ${MAX}` : '';
+    msg.classList.toggle('win', won());
+    if (won()) msg.textContent = (g.reward || 'you got it! 💜') + (sentence ? ` “${raw}”` : '');
+    else if (gs.length >= MAX) { msg.textContent = `out of tries. it was “${raw}”. `; const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'try again'; b.onclick = () => { gs = []; cur = ''; ls.set(sk, '[]'); draw(); }; msg.append(b); }
   }
   wKey = (e) => { if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input,textarea')) return; press(e.key); };
   addEventListener('keydown', wKey); draw();
@@ -765,6 +792,22 @@ function home() {
   renderHomeNonsense();
   storageBar();
 }
+/* grow or shrink each Home box's text until it fills its box */
+function fitHome() {
+  $$('#v-home .hm-fit').forEach((box) => {
+    if (!box.clientWidth) return;                       // page is hidden
+    let low = 1, high = 200;
+    for (let i = 0; i < 12; i++) {
+      const size = (low + high) / 2;
+      box.style.fontSize = size + 'px';
+      const fits = box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight;
+      if (fits) low = size; else high = size;
+    }
+    box.style.fontSize = low + 'px';
+  });
+}
+addEventListener('resize', fitHome, { passive: true });
+document.fonts?.ready.then(fitHome);
 function renderHomeGallery() {
   const host = $('#homeGalleryPreview');
   if (!host || !manifest) return;
@@ -792,8 +835,6 @@ function renderHomeGallery() {
 function renderHomeNonsense() {
   const host = $('#nonsense-pill-list');
   if (!host || !manifest) return;
-  const saved = [...S.nns.values()].slice(-4).reverse();
-  const photos = imagesFor('screenshots').slice(0, 4);
   host.replaceChildren();
   const form = document.createElement('form'), input = document.createElement('input'), submit = document.createElement('button'), icon = document.createElement('span'), status = document.createElement('p');
   form.className = 'easter-egg-form';
@@ -818,16 +859,6 @@ function renderHomeNonsense() {
     }
   };
   host.append(form, status);
-  const entries = saved.length ? saved.map((n) => ({ title: n.text, open: () => openNonsenseNote('Saved thought', n.text) }))
-    : photos.map((p) => ({ title: p.title || 'saved moment', open: () => switchView('screenshots') }));
-  const colors = ['pill-alice', 'pill-wisteria', 'pill-majorelle', 'pill-orchid'];
-  entries.forEach((entry, i) => {
-    const button = document.createElement('button'), marker = document.createElement('span'), text = document.createElement('span');
-    button.type = 'button'; button.className = `w-full ${colors[i % colors.length]} flex items-center gap-3 rounded-full px-4 py-3 text-left text-xs shadow-sm transition-transform hover:translate-x-1`;
-    marker.className = 'shrink-0 font-bold'; marker.textContent = '♡';
-    text.className = 'truncate font-semibold'; text.textContent = entry.title;
-    button.append(marker, text); button.onclick = entry.open; host.append(button);
-  });
 }
 function showModal(title, content) {
   $('#modalTitle').textContent = title;
@@ -842,50 +873,6 @@ function openNonsenseNote(title, text) {
   p.className = 'rounded-2xl border border-majorelle/15 bg-white/80 p-4 font-hand text-2xl leading-snug text-ink';
   p.textContent = text;
   showModal(title, p);
-}
-function addNewNonsensePrompt() {
-  const form = document.createElement('form'), input = document.createElement('textarea'), button = document.createElement('button');
-  form.className = 'grid gap-3'; input.rows = 4; input.maxLength = 500; input.required = true;
-  input.placeholder = 'write a little thought...'; input.className = 'w-full rounded-xl border border-majorelle/25 bg-white p-3 text-sm text-ink';
-  button.type = 'submit'; button.className = 'rounded-xl bg-majorelle px-4 py-2.5 text-sm font-semibold text-white hover:bg-orchid'; button.textContent = 'save to our corner';
-  form.append(input, button);
-  form.onsubmit = (e) => { e.preventDefault(); saveNonsense(input.value); };
-  showModal('Add a bit of nonsense', form); input.focus();
-}
-function saveNonsense(text) {
-  const value = (text || '').trim().slice(0, 500);
-  if (!value) return;
-  const item = { t: 'nns', u: crypto.randomUUID(), text: value, when: today() };
-  S.nns.set(item.u, item); keepNns(); renderNonsense(); renderHomeNonsense(); closeModal();
-  if (live) send(item);
-}
-function renderNonsense() {
-  const board = $('#nonsense-board');
-  if (!board) return;
-  board.querySelectorAll('[data-user-note]').forEach((el) => el.remove());
-  [...S.nns.values()].forEach((note, i) => {
-    const card = document.createElement('article'), del = document.createElement('button'), stamp = document.createElement('div'), label = document.createElement('span'), marker = document.createElement('span'), text = document.createElement('p');
-    card.className = 'sticky space-y-1.5 p-4'; card.dataset.userNote = '1'; card.style.transform = `rotate(${i % 2 ? .9 : -.8}deg)`;
-    del.type = 'button'; del.className = 'del'; del.title = 'Delete this thought'; del.setAttribute('aria-label', 'Delete this thought'); del.textContent = '×';
-    del.onclick = () => { if (!confirm('Delete this note for both of you?')) return; S.nns.delete(note.u); keepNns(); renderNonsense(); renderHomeNonsense(); if (live) send({ t: 'nndel', u: note.u }); };
-    stamp.className = 'flex items-center justify-between pr-6 font-mono text-[10px] text-dusk'; label.textContent = `NEW ENTRY · ${note.when || ''}`; marker.textContent = '♡'; stamp.append(label, marker);
-    text.className = 'font-hand text-2xl leading-snug text-ink'; text.textContent = note.text;
-    card.append(del, stamp, text); board.prepend(card);
-  });
-}
-function randomThought() {
-  const thoughts = [
-    'the moon looks better when someone is thinking about the same one.',
-    'tiny rituals > big plans. keep the tiny ones.',
-    'if a day was only quiet, it still counts.',
-    'save the song that sounds like the evening.',
-    'sunsets are just the sky showing off for whoever is looking.'
-  ];
-  const thought = thoughts[Math.floor(Math.random() * thoughts.length)];
-  const wrap = document.createElement('div'), p = document.createElement('p'), button = document.createElement('button');
-  wrap.className = 'grid gap-3'; p.className = 'rounded-2xl border border-majorelle/15 bg-white/80 p-4 font-hand text-2xl leading-snug text-ink'; p.textContent = thought;
-  button.type = 'button'; button.className = 'rounded-xl bg-majorelle px-4 py-2.5 text-sm font-semibold text-white hover:bg-orchid'; button.textContent = 'keep this thought'; button.onclick = () => saveNonsense(thought);
-  wrap.append(p, button); showModal('A random thought', wrap);
 }
 function openWishesModal() {
   const wrap = document.createElement('div'), list = document.createElement('div'), form = document.createElement('form'), input = document.createElement('input'), add = document.createElement('button');
@@ -910,6 +897,7 @@ function tickClock() {
   const time = new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).toLowerCase();
   $('#clockChip').textContent = '◷ ' + time;
   $('#heroClock').textContent = time + ' // 6A4DD4';
+  fitHome();
 }
 function toggleBlinds() {
   const down = document.body.classList.toggle('blinds-down');
@@ -943,7 +931,26 @@ async function decorate() {
       root.style.setProperty('--d-' + name, `url(${u})`); root.classList.add('has-' + name);
       if (name === 'bow') root.style.setProperty('--bow', `url(${u})`);
     } catch (error) { warnDecor(`Could not load the "${name}" decoration. Run npm.cmd run build and refresh.`, error); }
+  }  // Drawings page art (content/decor1): exposed as --dg-img1 ... --dg-img7 (+ --dg-img3t, the seam-free copy of img3)
+  for (const [name, id] of Object.entries(manifest.decor1)) {
+    try { root.style.setProperty('--dg-' + name, `url(${await blob(id)})`); }
+    catch (error) { warnDecor(`Could not load the drawings art "${name}". Run npm.cmd run build and refresh.`, error); }
   }
+  // Home page art (content/decor2): exposed as --hm-img1t, --hm-img1b (the two checkerboards cut from Image1), --hm-img2 ... --hm-img12, --hm-leaf, --hm-leafbro, --hm-loh, --hm-mcleaf
+  for (const [name, id] of Object.entries(manifest.decor2)) {
+    if (name.endsWith('Ratio')) { root.style.setProperty('--hm-' + name, id); continue; }
+    try { root.style.setProperty('--hm-' + name, `url(${await blob(id)})`); }
+    catch (error) { warnDecor(`Could not load the home art "${name}". Run npm.cmd run build and refresh.`, error); }
+  }
+  // Little things art (content/decor3): --lt-lo1 ... --lt-lo7, plus the gift and envelope pictures
+  for (const [name, id] of Object.entries(manifest.decor3)) {
+    try { const u = await blob(id); D['lt-' + name] = u; root.style.setProperty('--lt-' + name, `url(${u})`); }
+    catch (error) { warnDecor(`Could not load the Little things art "${name}". Run npm.cmd run build and refresh.`, error); }
+  }
+  if (!manifest.decor3.lo5) warnDecor('The Little things art is missing. Put the pictures in content/decor3 and the new build.mjs in docs, run npm.cmd run build, then refresh.');
+  if (!manifest.decor2.img2) warnDecor('The Home page art is not in this build. Put Image1-6, Image9-12, leaf, leafbro, loh and mcleaf in content/decor2, run npm.cmd run build, then refresh.');
+  else if (!manifest.decor2.img10) warnDecor('Some Home pictures are missing. Put the new build.mjs in the main project folder (not docs), run npm.cmd run build, then refresh.');
+  if (!manifest.decor1.img1) warnDecor('The Drawings page art is not in this build. Put img1 to img7 in content/decor1, run npm.cmd run build, then refresh.');
 }
 let started = false;
 async function start() {
@@ -981,20 +988,20 @@ async function start() {
   if (!$('#liveSt')) { const st = document.createElement('small'); st.id = 'liveSt'; $('header').after(st); }
   const missing = ['url', 'key', 'email'].filter((name) => !C[name]);
   setSt(live ? 'live: connecting…' : `live is off: add ${missing.join(', ')} in docs/config.js`, live);
-  home(); grid('gallery'); grid('screenshots'); renderLetters(); renderSaved(); renderNonsense(); tickClock(); setInterval(tickClock, 30000); window.mcInit && window.mcInit({ dec, manifest, D }); window.mcBoot && window.mcBoot(gifts().find((g) => g.kind === 'minecraft'), { dec, manifest, D });
+  home(); grid('gallery'); renderLetters(); renderSaved(); tickClock(); setInterval(tickClock, 30000); window.mcInit && window.mcInit({ dec, manifest, D }); window.mcBoot && window.mcBoot(gifts().find((g) => g.kind === 'minecraft'), { dec, manifest, D });
   if (live) { $('#paintDock').hidden = false; $('#paintTab').hidden = false; mkUp('gallery'); poll(); setInterval(() => { if (!document.hidden) poll(); }, 8000); }
   else { $('#paintDock').hidden = true; $('#paintTab').hidden = true; $('#lform').closest('details').hidden = true; }
 }
 $('#lform').addEventListener('submit', (e) => {
   e.preventDefault();
   const o = { t: 'letter', u: crypto.randomUUID(), title: $('#lt').value.trim(), body: $('#lb').value.trim(), from: $('#lf').value.trim(), unlock: $('#lu').value, sent: today() };
-  S.letters.set(o.u, o); renderLetters(); send(o); ls.set('pp-from', o.from); e.target.reset(); $('#lf').value = o.from;
+  S.letters.set(o.u, o); renderLetters(); send(o); ls.set('pp-from', o.from); e.target.closest('details').open = false; e.target.reset(); $('#lf').value = o.from;
 });
 $$('[data-view]').forEach((b) => b.addEventListener('click', () => {
   switchView(b.dataset.view);
 }));
 function switchView(name) {
-  const views = ['home', 'gallery', 'screenshots', 'stuff'];
+  const views = ['home', 'gallery', 'stuff'];
   if (!views.includes(name)) return;
   views.forEach((view) => { $('#v-' + view).hidden = view !== name; });
   $$('nav button[data-view]').forEach((button) => {
@@ -1003,8 +1010,9 @@ function switchView(name) {
     button.classList.toggle('is-active', active);
   });
   curView = name;
-  document.body.dataset.theme = ({ home: 'home', gallery: 'drawings', screenshots: 'nonsense', stuff: 'stuff' })[name];
+  document.body.dataset.theme = ({ home: 'home', gallery: 'drawings', stuff: 'stuff' })[name];
   renderStk();
+  fitHome();
   if (curView === 'canvas') redraw();
   window.mcView && window.mcView(curView);
   window.scrollTo({ top: 0, behavior: 'smooth' });

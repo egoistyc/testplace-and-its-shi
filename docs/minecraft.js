@@ -675,5 +675,5 @@
     gb.firstChild.textContent = 'Close the inventory and your items slide in on the right. Click an item to pick it up, click again to put it down. Right click uses it. Click the book twice to read it.';
     openInv();
   };
-  window.mcBoot = (g, apiIn) => { if (g && get('on', false)) boot(g, apiIn).catch((e) => console.error(e)); };
+  window.mcBoot = (g, apiIn) => { if (g) boot(g, apiIn).catch((e) => console.error(e)); };
 })();

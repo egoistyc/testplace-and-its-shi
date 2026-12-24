@@ -21,7 +21,6 @@
     }
 
     body[data-theme="drawings"] { --accent: #c2429a; --accent-2: #ffa24d; --pill-active-bg: #4a1d6e; --card-bg: rgba(255, 244, 252, 0.62); }
-    body[data-theme="nonsense"] { --accent: #6A4DD4; --accent-2: #ff8fbd; --pill-active-bg: #2a1f5c; --card-bg: rgba(255, 255, 255, 0.66); }
     body[data-theme="stuff"]    { --accent: #d4609c; --accent-2: #ffb27a; --pill-active-bg: #5b2a6e; --card-bg: rgba(255, 250, 240, 0.70); }
 
     * { box-sizing: border-box; }
@@ -53,7 +52,6 @@
     }
     body[data-theme="home"] .scene[data-scene="home"],
     body[data-theme="drawings"] .scene[data-scene="drawings"],
-    body[data-theme="nonsense"] .scene[data-scene="nonsense"],
     body[data-theme="stuff"] .scene[data-scene="stuff"] { opacity: 1; }
 
     /* HOME: dusk sky melting into a gradient checker floor (inspired by the checker image) */
@@ -100,19 +98,6 @@
     }
     .scene[data-scene="drawings"] .palm.l { left: -4vw; }
     .scene[data-scene="drawings"] .palm.r { right: -4vw; transform: scaleX(-1); }
-
-    /* NONSENSE: checkerboard gradient, like the pastel checker image */
-    .scene[data-scene="nonsense"] {
-      background: linear-gradient(180deg, #a999f0 0%, #c8a0ee 28%, #f4a9d0 56%, #ffc9b5 80%, #fff0c8 100%);
-    }
-    .scene[data-scene="nonsense"] .checks {
-      position: absolute; inset: 0;
-      background-image: conic-gradient(rgba(42, 31, 92, 0.78) 25%, transparent 0 50%, rgba(42, 31, 92, 0.78) 0 75%, transparent 0);
-      background-size: 78px 78px;
-      opacity: 0.16;
-      animation: checkDrift 28s linear infinite;
-    }
-    @keyframes checkDrift { to { background-position: 156px 156px; } }
 
     /* STUFF: warm paper + twinkling stars */
     .scene[data-scene="stuff"] {
