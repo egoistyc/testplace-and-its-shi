@@ -1,0 +1,71 @@
+/* =========================================================================
+   TOP BAR  ·  pieces from content/details, measured on the 997 x 95 mockup. Same size on all three pages.
+   --b is one mockup pixel. Each picture is the button's own background, so hovering can never pull them apart.
+========================================================================= */
+@font-face { font-family: 'BarFont'; src: local('Calibri'), local('Carlito'); }
+html.has-bar { --b: calc(min(62.5vw, 106vh) / 997); }
+@media (max-width: 760px) { html.has-bar { --b: calc(96vw / 997); } }
+
+html.has-bar body[data-theme] #app header.sticky {
+  position: absolute; z-index: 50; top: calc(var(--b) * 18); left: calc(50vw - var(--b) * 498.5); right: auto; bottom: auto;
+  box-sizing: border-box; width: calc(var(--b) * 997); height: calc(var(--b) * 95); min-height: 0; aspect-ratio: auto; margin: 0; padding: 0;
+  display: block; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: var(--bar-bg, linear-gradient(#e9e1f7, #e9e1f7)) 0 0 / 100% 100% no-repeat; font-family: 'BarFont', 'Carlito', Calibri, sans-serif;
+}
+html.has-bar body[data-theme] #app header > nav, html.has-bar body[data-theme] #app header #clockChip { display: none; }
+html.has-bar body[data-theme] #app header > div.flex { position: static; display: block; }
+
+/* the three boxes */
+html.has-bar body[data-theme] #app header :is(#logo, nav[aria-label="Main pages"], .flex > div:last-child) {
+  position: absolute; display: block; box-sizing: border-box; top: calc(var(--b) * 21); height: calc(var(--b) * 52); min-width: 0; max-width: none; margin: 0; padding: 0; gap: 0;
+  border: 0; border-radius: 0; box-shadow: none; background: var(--bar-box, linear-gradient(#ded2f3, #ded2f3)) 0 0 / 100% 100% no-repeat;
+}
+html.has-bar body[data-theme] #app header #logo { left: calc(var(--b) * 12); width: calc(var(--b) * 205); --bar-box: var(--bar-box1); }
+html.has-bar body[data-theme] #app header nav[aria-label="Main pages"] { left: calc(var(--b) * 242); width: calc(var(--b) * 414); --bar-box: var(--bar-box2); }
+html.has-bar body[data-theme] #app header .flex > div:last-child { left: calc(var(--b) * 682); width: calc(var(--b) * 299); --bar-box: var(--bar-box3); }
+
+/* heart + name */
+html.has-bar body[data-theme] #app header #logo > span:first-child { position: absolute; left: calc(var(--b) * 10); top: calc(var(--b) * 11); width: calc(var(--b) * 39); height: calc(var(--b) * 30); border: 0; border-radius: 0; font-size: 0 !important; background: var(--bar-heart) center / contain no-repeat; }
+html.has-bar body[data-theme] #app header #logo > span:first-child::after { content: none; }
+html.has-bar body[data-theme] #app header #logo > span:last-child { position: absolute; left: calc(var(--b) * 57); top: 0; bottom: 0; display: flex; align-items: center; }
+
+/* pills */
+html.has-bar body[data-theme] #app header :is(.nav-tab, .connection-status, #lock) {
+  position: absolute; display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: calc(var(--b) * 38); min-width: 0; max-width: none; margin: 0; padding: 0; gap: calc(var(--b) * 5);
+  border: 0; border-radius: 999px; box-shadow: none; translate: none; transform: none; rotate: none; scale: none; white-space: nowrap;
+  background: var(--bar-pill, linear-gradient(#f3effb, #f3effb)) 0 0 / 100% 100% no-repeat !important;
+}
+html.has-bar body[data-theme] #app header .nav-tab { top: calc(var(--b) * 7); width: calc(var(--b) * 119); }
+html.has-bar body[data-theme] #app header .nav-tab:nth-child(1) { left: calc(var(--b) * 18); --bar-pill: var(--bar-pill1); }
+html.has-bar body[data-theme] #app header .nav-tab:nth-child(2) { left: calc(var(--b) * 148); --bar-pill: var(--bar-pill2); }
+html.has-bar body[data-theme] #app header .nav-tab:nth-child(3) { left: calc(var(--b) * 277); --bar-pill: var(--bar-pill3); }
+html.has-bar body[data-theme] #app header .connection-status { left: calc(var(--b) * 16); top: calc(var(--b) * 8); width: calc(var(--b) * 169); --bar-pill: var(--bar-live); }
+html.has-bar body[data-theme] #app header #lock { left: calc(var(--b) * 191); top: calc(var(--b) * 8); width: calc(var(--b) * 102); --bar-pill: var(--bar-lock); }
+html.has-bar body[data-theme] #app header #lock::before { content: none; }
+
+/* home and little things never scroll: pin the bar to the screen so it sits dead centre */
+html.has-bar body:is([data-theme="home"],[data-theme="stuff"]) #app header.sticky { position: fixed; }
+
+/* text */
+html.has-bar body[data-theme] #app header :is(#logo .font-display, .nav-tab, #lock, #liveSt) { font-family: 'BarFont', 'Carlito', Calibri, sans-serif; font-weight: 700; letter-spacing: 0; text-transform: none; line-height: 1; color: var(--bar-ink); text-shadow: none; }
+html.has-bar body[data-theme] #app header #logo .font-display { font-size: calc(var(--b) * 27); white-space: nowrap; }
+html.has-bar body[data-theme] #app header #logo .font-mono { display: none; }
+html.has-bar body[data-theme] #app header .nav-tab { font-size: calc(var(--b) * 23); }
+html.has-bar body[data-theme] #app header #lock { font-size: calc(var(--b) * 26); }
+html.has-bar body[data-theme] #app header #liveSt { max-width: calc(var(--b) * 146); overflow: hidden; text-overflow: ellipsis; font-size: calc(var(--b) * 16.5); line-height: 1.2; color: #177a4c !important; }
+html.has-bar body[data-theme] #app header .connection-status > :first-child { width: calc(var(--b) * 9); height: calc(var(--b) * 9); min-width: 0; margin: 0; flex: none; }
+
+/* current page + hover: the picture itself changes, nothing moves */
+html.has-bar body[data-theme] #app header .nav-tab.is-active { color: var(--bar-ink) !important; filter: brightness(.86) saturate(1.7); }
+html.has-bar body[data-theme] #app header :is(#logo, .nav-tab, #lock):hover { filter: brightness(1.07) saturate(1.25); color: var(--bar-ink); translate: none; }
+html.has-bar body[data-theme] #app header .nav-tab.is-active:hover { color: var(--bar-ink) !important; filter: brightness(.94) saturate(1.7); }
+html.has-bar body[data-theme] #app header :is(#logo, .nav-tab, #lock):focus-visible { outline: 2px solid var(--bar-ink); outline-offset: 2px; }
+
+/* which pictures each page uses */
+html.has-bar body[data-theme="home"] { --bar-bg: var(--bar-image1); --bar-heart: var(--bar-h3); --bar-box1: var(--bar-image18); --bar-box2: var(--bar-image19); --bar-box3: var(--bar-image20); --bar-pill1: var(--bar-image21); --bar-pill2: var(--bar-image21); --bar-pill3: var(--bar-image21); --bar-live: var(--bar-image22); --bar-lock: var(--bar-image23); --bar-ink: #46326f; }
+html.has-bar body[data-theme="stuff"] { --bar-bg: var(--bar-image2); --bar-heart: var(--bar-h2); --bar-box1: var(--bar-image12); --bar-box2: var(--bar-image13); --bar-box3: var(--bar-image14); --bar-pill1: var(--bar-image15); --bar-pill2: var(--bar-image15); --bar-pill3: var(--bar-image15); --bar-live: var(--bar-image16); --bar-lock: var(--bar-image17); --bar-ink: #56327f; }
+html.has-bar body[data-theme="drawings"] { --bar-bg: var(--bar-image3); --bar-heart: var(--bar-h1); --bar-box1: var(--bar-image4); --bar-box2: var(--bar-image5); --bar-box3: var(--bar-image6); --bar-pill1: var(--bar-image7); --bar-pill2: var(--bar-image8); --bar-pill3: var(--bar-image9); --bar-live: var(--bar-image10); --bar-lock: var(--bar-image11); --bar-ink: #7a2a72; }
+/* the drawings page keeps its space under the bar, which now floats */
+@media (min-width: 761px) { html.has-bar body[data-theme="drawings"] .dg-head { margin-top: calc(var(--b) * 148); } }
+
+html.bar-wait body #app header { visibility: hidden; }

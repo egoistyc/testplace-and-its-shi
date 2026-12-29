@@ -209,7 +209,7 @@ body[data-theme="drawings"] header #lock:hover { color: var(--dg-ink-strong); }
   transition: background .2s ease, transform .15s ease;
 }
 .dg-pill + .dg-pill { grid-row: 3; }
-.dg-pill:hover { background: rgba(255,255,255,.38); transform: translateY(-1px); }
+.dg-pill:hover { background: rgba(255,255,255,.38); }
 .dg-pill:focus-visible { outline: 2px solid var(--dg-ink-strong); outline-offset: 2px; }
 
 /* ---------- 6. gallery box (img3, tiles downwards) + character (img6) ----------
@@ -308,4 +308,58 @@ body[data-theme="drawings"] ::selection { background: rgba(255,170,160,.45); }
   .dg-bar { order: 3; width: auto; margin-right: 2.63cqw; }
   .dg-bar .up input[type=file], .dg-bar .up input[placeholder] { flex-basis: 100%; max-width: none; }
   #v-gallery.dg #g-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* =========================================================================
+   NEW LAYOUT (mockup 1323 x 781): side strips (img8) on both screen edges, everything else in the middle.
+   --t is one mockup pixel: the page fits the screen's height and width.
+========================================================================= */
+.dg-side { display: none; }
+@media (min-width: 761px) {
+  body[data-theme="drawings"] { --t: min(calc(100vw / 1323), calc(100vh / 781)); }
+  html body[data-theme="drawings"] { background: #c77fc4 var(--dg-img2) center / cover no-repeat fixed; }
+
+  body[data-theme="drawings"] .dg-side { display: block; position: fixed; top: 0; bottom: 0; z-index: 1; width: calc(var(--t) * 182); box-sizing: border-box; border: 2px solid #ffe9e2; background: var(--dg-img8) 0 0 / 100% 100% no-repeat; pointer-events: none; }
+  body[data-theme="drawings"] .dg-side-l { left: 0; }
+  body[data-theme="drawings"] .dg-side-r { right: 0; }
+
+  html body[data-theme="drawings"] #app { width: 100%; max-width: none; margin: 0; padding: calc(var(--t) * 31) 0 calc(var(--t) * 60); }
+
+  /* top bar (img1): 827 x 75 */
+  html body[data-theme="drawings"] header.sticky {
+    position: relative; top: 0; box-sizing: border-box; aspect-ratio: auto; width: calc(var(--t) * 827); height: calc(var(--t) * 75);
+    margin: 0 0 calc(var(--t) * 52) calc(50% - var(--t) * 417.5); padding: 0 calc(var(--t) * 18); border: 1px solid rgba(255,255,255,.65);
+  }
+  html body[data-theme="drawings"] header > .flex { gap: calc(var(--t) * 8); }
+  html body[data-theme="drawings"] header #logo .font-display { font-size: calc(var(--t) * 18); }
+  html body[data-theme="drawings"] header #logo > span:first-child { width: calc(var(--t) * 34); height: calc(var(--t) * 34); font-size: calc(var(--t) * 18); }
+  html body[data-theme="drawings"] header .nav-tab { font-size: calc(var(--t) * 15); padding: calc(var(--t) * 8) calc(var(--t) * 13); }
+  html body[data-theme="drawings"] header :is(.connection-status, #clockChip, #lock, #liveSt) { font-size: calc(var(--t) * 13); padding: calc(var(--t) * 7) calc(var(--t) * 11); }
+
+  /* title box (img4): 807 x 126, with the upload bar (img5): 674 x 48 and the pills (img7): 121 x 75 */
+  body[data-theme="drawings"] .dg-head { display: block; box-sizing: border-box; width: calc(var(--t) * 807); height: calc(var(--t) * 126); aspect-ratio: auto; margin: 0 0 calc(var(--t) * 19) calc(50% - var(--t) * 407.5); border: 1px solid rgba(255,255,255,.8); }
+  body[data-theme="drawings"] .dg-titlezone { position: absolute; left: calc(var(--t) * 21); top: 0; width: calc(var(--t) * 700); height: calc(var(--t) * 54); box-sizing: border-box; display: flex; align-items: center; gap: calc(var(--t) * 16); padding: 0; }
+  body[data-theme="drawings"] .dg-h2 { font-size: calc(var(--t) * 30); line-height: 1; white-space: nowrap; }
+  body[data-theme="drawings"] .dg-eyebrow { font-size: calc(var(--t) * 10); line-height: 1.2; margin-bottom: calc(var(--t) * 2); }
+  body[data-theme="drawings"] .dg-sub { margin: 0; font-size: calc(var(--t) * 14); }
+  body[data-theme="drawings"] .dg-bar { position: absolute; left: calc(var(--t) * 21); top: calc(var(--t) * 55); box-sizing: border-box; width: calc(var(--t) * 674); height: calc(var(--t) * 48); min-height: 0; margin: 0; padding: 0 calc(var(--t) * 12); border: 1px solid rgba(255,255,255,.75); }
+  body[data-theme="drawings"] .dg-bar .up { flex-wrap: nowrap; gap: calc(var(--t) * 10); }
+  body[data-theme="drawings"] .dg-bar .up input:not([type=color]) { min-width: 0; height: calc(var(--t) * 34); font-size: calc(var(--t) * 13); }
+  body[data-theme="drawings"] .dg-bar .up input[type=file] { flex: 1 1 0; max-width: none; line-height: calc(var(--t) * 32); }
+  body[data-theme="drawings"] .dg-bar .up input[type=file]::file-selector-button { height: calc(var(--t) * 26); margin: calc(var(--t) * 3) calc(var(--t) * 7) 0 0; }
+  body[data-theme="drawings"] .dg-bar .up input[placeholder] { flex: 1 1 0; max-width: none; }
+  body[data-theme="drawings"] .dg-bar .up label { font-size: calc(var(--t) * 15); }
+  body[data-theme="drawings"] .dg-bar .up input[type=color] { width: calc(var(--t) * 38); height: calc(var(--t) * 30); }
+  body[data-theme="drawings"] .dg-bar .up button { height: calc(var(--t) * 34); font-size: calc(var(--t) * 15); padding: 0 calc(var(--t) * 22); }
+  body[data-theme="drawings"] .dg-pills { left: calc(var(--t) * 757); top: calc(var(--t) * 28); width: calc(var(--t) * 121); height: calc(var(--t) * 75); aspect-ratio: auto; grid-template-rows: 35fr 5fr 35fr; }
+  body[data-theme="drawings"] .dg-pill { font-size: calc(var(--t) * 14); }
+
+  /* gallery box (img3): 807 x 427, drawings in 122-wide squares, 4 per row; grows downwards */
+  body[data-theme="drawings"] .dg-gallery { box-sizing: border-box; width: calc(var(--t) * 807); min-height: calc(var(--t) * 427); aspect-ratio: auto; margin: 0 0 0 calc(50% - var(--t) * 407.5); background-size: 100% auto; }
+  body[data-theme="drawings"] #v-gallery.dg #g-gallery { grid-template-columns: repeat(4, calc(var(--t) * 122)); gap: calc(var(--t) * 24) calc(var(--t) * 78); align-items: start; padding: calc(var(--t) * 49) 0 calc(var(--t) * 40) calc(var(--t) * 42); }
+  body[data-theme="drawings"] #v-gallery.dg #g-gallery .tile.fr { min-width: 0; padding: 0; }
+  body[data-theme="drawings"] #v-gallery.dg #g-gallery .tile.fr .cap b { font-size: calc(var(--t) * 13); }
+
+  /* the character: 246 x 266, stays at the bottom left */
+  body[data-theme="drawings"] .dg-mascot { left: calc(50vw - var(--t) * 506.5); top: calc(var(--t) * 429); bottom: auto; width: calc(var(--t) * 246); height: calc(var(--t) * 266); aspect-ratio: auto; background-size: contain; }
 }

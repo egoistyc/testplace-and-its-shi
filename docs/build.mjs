@@ -170,19 +170,26 @@ async function gifts() {
   const f = 'content/gifts.json';              // your gift boxes: edit this file
   await mkdir('content/gifts', { recursive: true });
   if (!(await exists(f))) await writeFile(f, JSON.stringify([
-    { type: 'download', title: 'A picture for you', file: 'put-your-image-here.jpg', note: 'There is more to this picture than meets the eye.' },
-    { type: 'wordle', title: 'Guess it', word: 'change', hint: 'Edit content/gifts.json to set your own word.', reward: 'You got it! 💜' },
+    { type: 'download', title: 'A picture for you', file: 'put-your-image-here.jpg', note: 'This one easy bro' },
+    { type: 'wordle', title: 'Guess it', word: 'change', hint: 'Edit content/gifts.json to set your own word.', reward: 'Yay u got it' },
     { type: 'empty', title: 'Later…' },
     { type: 'letter', title: 'A tiny letter', from: 'Me', unlock: '', text: 'Edit me in content/gifts.json.' },
   ], null, 2));
   const list = JSON.parse(await readFile(f, 'utf8'));
   const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf', mp3: 'audio/mpeg' };
+  const inFolder = (await readdir('content/gifts')).filter((f) => MIME[path.extname(f).slice(1).toLowerCase()]);
+  const downloads = list.filter((g) => g.type === 'download').length;
+  const stem = (f) => path.parse(String(f)).name.trim().toLowerCase();
   for (const g of list) {
     if (g.type !== 'download') continue;
-    const p = path.join('content/gifts', g.file || '');
-    if (!g.file || !(await exists(p))) { console.log(`  ! gift "${g.title}": no file "${g.file}" in content/gifts/, showing it as empty`); g.type = 'empty'; continue; }
-    const src = await readFile(p);
-    g.id = sha(src) + '-g'; g.name = g.file; g.mime = MIME[path.extname(g.file).slice(1).toLowerCase()] || 'application/octet-stream';
+    // the name as written, else the same name with another ending (.jpeg/.jpg/none), else the only file there is
+    const want = String(g.file || '').trim();
+    const file = inFolder.find((f) => f.toLowerCase() === want.toLowerCase()) || inFolder.find((f) => want && stem(f) === stem(want))
+      || (downloads === 1 && inFolder.length === 1 ? inFolder[0] : null);
+    if (!file) { console.log(`  ! gift "${g.title}": no file "${want}" in content/gifts/ (there is: ${inFolder.join(', ') || 'nothing'}), showing it as empty`); g.type = 'empty'; continue; }
+    const src = await readFile(path.join('content/gifts', file));
+    console.log(`  gift "${g.title}": ${file}`);
+    g.file = file; g.id = sha(src) + '-g'; g.name = file; g.mime = MIME[path.extname(g.file).slice(1).toLowerCase()] || 'application/octet-stream';
     await ensure(g.id, async () => src);       // original bytes on purpose: metadata stays intact
   }
   return list;
@@ -213,32 +220,42 @@ async function decor1() {
   await mkdir(dir, { recursive: true });
   const out = {};
   for (const f of (await readdir(dir)).filter((f) => IMG.test(f))) {
-    const m = path.parse(f).name.match(/img\s*([1-7])/i);   // img1.png, Img3.PNG, 1797442076002_img2.png ... all fine
-    if (!m) { console.log(`  ! decor1: "${f}" is not named img1 to img7, ignored`); continue; }
+    const m = path.parse(f).name.match(/img\s*([1-8])/i);   // img1.png, Img3.PNG, 1797442076002_img2.png ... all fine
+    if (!m) { console.log(`  ! decor1: "${f}" is not named img1 to img8, ignored`); continue; }
     const name = 'img' + m[1];
     const src = await readFile(path.join(dir, f)), id = sha(src);
-    const keep = () => sharp(src).resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 92, alphaQuality: 100 }).toBuffer();
-    await ensure(`${id}-p`, keep);
-    out[name] = `${id}-p`;
+    // the bars and boxes are a bit see-through in the mockup; files saved solid get the same look
+    const soften = async (input) => {
+      const { data, info } = await sharp(input).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      if (name === 'img7') clearGrey(data, info.width, info.height);
+      const soft = { img1: .65, img3: .78, img4: .82, img5: .6 }[name];
+      const middle = data[(Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * 4 + 3];
+      if (soft && middle >= 250) for (let i = 3; i < data.length; i += 4) data[i] = Math.round(data[i] * soft);
+      return sharp(data, { raw: info }).png().toBuffer();
+    };
+    await ensure(`${id}-q`, async () => name === 'img6' ? cutMargins(src)
+      : sharp(await soften(src)).resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 92, alphaQuality: 100 }).toBuffer());
+    out[name] = `${id}-q`;
     if (name === 'img3') {
       // "img3m": the box texture as ONE period that runs purple->yellow and then yellow->purple (mirrored),
       // so repeating it downwards alternates instead of jumping from yellow straight back to purple.
       // The mirror axes go through the middle of the first and last checker row, so the checker never doubles up.
       const { width, height } = await sharp(src).metadata();
       const w = width - 4, h = height - 4, row = h / 10, half = Math.round(row / 2), L = Math.round(row * 9);   // 2px outline trimmed, 10 checker rows
-      await ensure(`${id}-pm`, async () => {
+      await ensure(`${id}-qm`, async () => {
         const A = await sharp(src).extract({ left: 2, top: 2 + half, width: w, height: L }).png().toBuffer();
         const B = await sharp(A).flip().png().toBuffer();
         const part = (img, top, hh) => sharp(img).extract({ left: 0, top, width: w, height: hh }).png().toBuffer();
         const [t1, t2] = await Promise.all([part(B, L - half, half), part(B, 0, L - half)]);
-        return sharp({ create: { width: w, height: 2 * L, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+        const both = await sharp({ create: { width: w, height: 2 * L, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
           .composite([{ input: t1, left: 0, top: 0 }, { input: A, left: 0, top: half }, { input: t2, left: 0, top: half + L }])
-          .webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+          .png().toBuffer();
+        return sharp(await soften(both)).webp({ quality: 92, alphaQuality: 100 }).toBuffer();
       });
-      out.img3m = `${id}-pm`;
+      out.img3m = `${id}-qm`;
     }
   }
-  console.log('  drawings art: ' + (Object.keys(out).join(', ') || '(none yet, put img1 to img7 in content/decor1/)'));
+  console.log('  drawings art: ' + (Object.keys(out).join(', ') || '(none yet, put img1 to img8 in content/decor1/)'));
   return out;
 }
 
@@ -305,31 +322,91 @@ async function decor2() {
   return out;
 }
 
-// Little things page art: content/decor3/ -> gift, letter1, lo1 ... lo7
-//   lo1 side strips, lo2 top bar, lo3 title bar, lo4 big panel, lo5 background, lo6 letter tile, lo7 gift tile
-const SOFT = { lo2: 0.7, lo3: 0.6, lo4: 0.55, lo6: 0.5, lo7: 0.55 };   // how see-through each box is in the mockup
-async function decor3() {
-  const dir = 'content/decor3';
+// Little things page art: content/decor4/ -> k1 ... k14
+//   k1 top bar + shelves, k2 small right box, k3 title box, k4/k5 the two labels, k6/k7/k8 big panels,
+//   k9 letter tile, k10 envelope, k11 gift, k12 side strips, k13 background, k14 gift tile
+const SOFT = { k1: 0.65, k2: 0.7, k3: 0.75, k4: 0.9, k5: 0.9, k6: 0.55, k7: 0.55, k8: 0.55, k9: 0.5, k14: 0.5 };   // how see-through each box is in the mockup
+// some pictures come with flat grey corners instead of see-through ones: clear the grey that touches the edge
+function clearGrey(data, w, h) {
+  const grey = (i) => data[i * 4 + 3] > 250 && [0, 1, 2].every((c) => Math.abs(data[i * 4 + c] - 128) < 14);
+  if (![0, w - 1, w * (h - 1), w * h - 1].every(grey)) return;
+  const todo = [];
+  for (let x = 0; x < w; x++) todo.push(x, w * (h - 1) + x);
+  for (let y = 0; y < h; y++) todo.push(y * w, y * w + w - 1);
+  while (todo.length) {
+    const i = todo.pop();
+    if (!grey(i)) continue;
+    data[i * 4 + 3] = 0;
+    const x = i % w;
+    if (x > 0) todo.push(i - 1); if (x < w - 1) todo.push(i + 1); if (i >= w) todo.push(i - w); if (i < w * (h - 1)) todo.push(i + w);
+  }
+}
+async function decor4() {
+  const dir = 'content/decor4';
   await mkdir(dir, { recursive: true });
   const out = {};
   for (const f of (await readdir(dir)).filter((f) => IMG.test(f))) {
-    const name = path.parse(f).name.match(/(gift|letter1|lo[1-7])$/i)?.[1].toLowerCase();
-    if (!name) { console.log(`  ! decor3: "${f}" is not a known name, ignored`); continue; }
+    const name = path.parse(f).name.match(/(k(1[0-4]|[1-9])|dot)$/i)?.[0].toLowerCase();
+    if (!name) { console.log(`  ! decor4: "${f}" is not a known name, ignored`); continue; }
     const src = await readFile(path.join(dir, f)), id = sha(src) + '-' + name;
-    await ensure(id, async () => {
-      if (name === 'lo1' || name === 'gift' || name === 'letter1') return cutMargins(src);
-      if (!SOFT[name]) return sharp(src).resize({ width: 1920, withoutEnlargement: true }).webp({ quality: 88 }).toBuffer();
+    const pixels = async () => {
       const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-      // a solid picture gets the mockup's see-through look; one you already made see-through is left alone
+      clearGrey(data, info.width, info.height);
+      return { data, info };
+    };
+    const webp = (data, info) => sharp(data, { raw: info }).webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+    await ensure(id, async () => {
+      if (name === 'dot') return sharp(src).resize({ width: 1200, withoutEnlargement: true }).webp({ quality: 92 }).toBuffer();
+      if (name === 'k13') return sharp(src).resize({ width: 1920, withoutEnlargement: true }).webp({ quality: 90 }).toBuffer();
+      const { data, info } = await pixels();
+      if (name === 'k10' || name === 'k11') return cutMargins(await sharp(data, { raw: info }).png().toBuffer());
       const middle = data[(Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * 4 + 3];
-      if (middle >= 250) for (let i = 3; i < data.length; i += 4) data[i] = Math.round(data[i] * SOFT[name]);
-      return sharp(data, { raw: info }).webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+      if (SOFT[name] && middle >= 250) for (let i = 3; i < data.length; i += 4) data[i] = Math.round(data[i] * SOFT[name]);
+      return webp(data, info);
     });
     out[name] = id;
+    if (name === 'k1') {                       // the shelves use the same picture, but solid
+      await ensure(id + '-solid', async () => { const { data, info } = await pixels(); return webp(data, info); });
+      out.k1solid = id + '-solid';
+    }
   }
-  const missing = ['gift', 'letter1', 'lo1', 'lo2', 'lo3', 'lo4', 'lo5', 'lo6', 'lo7'].filter((n) => !out[n]);
-  if (missing.length) console.log('  ! little things art MISSING from content/decor3: ' + missing.join(', '));
+  const missing = Array.from({ length: 14 }, (_, i) => 'k' + (i + 1)).filter((n) => !out[n]);
+  if (missing.length) console.log('  ! little things art MISSING from content/decor4: ' + missing.join(', '));
   console.log('  little things art: ' + (Object.keys(out).join(', ') || '(none yet)'));
+  return out;
+}
+
+// snowman hair: content/details/ -> a picture with "teto" in its name and one with "miku" (see-through background)
+async function details() {
+  const dir = 'content/details';
+  await mkdir(dir, { recursive: true });
+  const out = {};
+  for (const f of (await readdir(dir)).filter((f) => IMG.test(f))) {
+    const stem = path.parse(f).name.trim();
+    const bar = stem.match(/^(image\s*\d+|h[123])$/i)?.[0].replace(/\s/g, '').toLowerCase();   // top bar pieces: Image1 ... Image23, h1 h2 h3
+    if (bar) {
+      const src = await readFile(path.join(dir, f)), id = sha(src) + '-bar';
+      await ensure(id, async () => {
+        const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        clearGrey(data, info.width, info.height);          // grey corners left over from saving a shape as a picture
+        const middle = data[(Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * 4 + 3];
+        // the green (Image2) and sunset (Image3) strips are paler in the mockup than a solid file
+        if ((bar === 'image2' || bar === 'image3') && middle >= 250) for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) data[i + c] = Math.round(data[i + c] * .65 + 255 * .35);
+        const png = await sharp(data, { raw: info }).png().toBuffer();
+        return sharp(await cutMargins(png)).resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 94, alphaQuality: 100 }).toBuffer();
+      });
+      out[bar] = id;
+      continue;
+    }
+    const name = stem.match(/teto|miku/i)?.[0].toLowerCase();
+    if (!name) continue;                                   // other pictures in here are not used yet
+    const src = await readFile(path.join(dir, f)), id = sha(src) + '-hair';
+    await ensure(id, async () => sharp(await cutMargins(src)).resize({ height: 900, width: 900, fit: 'inside', withoutEnlargement: true }).webp({ quality: 92, alphaQuality: 100 }).toBuffer());
+    out[name] = id;
+  }
+  console.log('  snowman hair: ' + (['teto', 'miku'].filter((n) => out[n]).join(', ') || '(none, put "teto hair" and "miku hair" in content/details)'));
+  const missing = [...Array.from({ length: 24 }, (_, i) => 'image' + (i + 1)), 'h1', 'h2', 'h3'].filter((n) => !out[n]);
+  console.log('  top bar pieces: ' + (missing.length ? 'MISSING ' + missing.join(', ') : 'all there'));
   return out;
 }
 
@@ -376,7 +453,8 @@ const content = {
   decor: await decor(),
   decor1: await decor1(),
   decor2: await decor2(),
-  decor3: await decor3(),
+  decor4: await decor4(),
+  details: await details(),
   mc: await minecraft(),
 };
 let usedBytes = 0;

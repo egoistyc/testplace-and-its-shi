@@ -54,7 +54,7 @@ async function login(pass) {
   key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
   authPw = [...bits.slice(32)].map((x) => x.toString(16).padStart(2, '0')).join('');
   manifest = JSON.parse(new TextDecoder().decode(await dec('manifest.enc', true)));
-  manifest.gifts ??= []; manifest.stickers ??= []; manifest.songs ??= []; manifest.decor ??= {}; manifest.decor1 ??= {}; manifest.decor2 ??= {}; manifest.decor3 ??= {}; manifest.mc ??= {}; // older builds lack these
+  manifest.gifts ??= []; manifest.stickers ??= []; manifest.songs ??= []; manifest.decor ??= {}; manifest.decor1 ??= {}; manifest.decor2 ??= {}; manifest.decor4 ??= {}; manifest.details ??= {}; manifest.mc ??= {}; // older builds lack these
 }
 
 /* ---------- live sync: an encrypted, append-only log in Supabase ---------- */
@@ -74,6 +74,9 @@ async function lApi(path, opt = {}) {
   }
   return r;
 }
+// snowballs are shared too (snow.js); sent one after another so a ball never arrives before the one under it
+let snowQueue = Promise.resolve();
+window.snowSend = (o) => { if (live) snowQueue = snowQueue.then(() => send({ t: 'snow', ...o })); };
 async function send(o) {
   try {
     const r = await lApi('items', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ data: await encJ(o) }) });
@@ -82,8 +85,15 @@ async function send(o) {
   } catch (e) { setSt('live error: ' + e.message, false); }
 }
 function apply(o) {
-  if (o.t === 'letter') S.letters.set(o.u, o);
-  else if (o.t === 'stk') { o.del ? S.stk.delete(o.u) : S.stk.set(o.u, o); keepStk(); }
+  if (o.t === 'snow') window.snowApply ? window.snowApply(o) : (window.snowInbox ||= []).push(o);
+  else if (o.t === 'letter') S.letters.set(o.u, o);
+  else if (o.t === 'stk') {
+    const old = S.stk.get(o.u);
+    if (o.del) S.stk.delete(o.u);
+    else if (old) { Object.keys(old).forEach((k) => { if (!(k in o)) delete old[k]; }); Object.assign(old, o); }   // same object, so dragging keeps working
+    else S.stk.set(o.u, o);
+    keepStk();
+  }
   else if (o.t === 'str') { if (!S.str.has(o.u)) S.str.set(o.u, o); }
   else if (o.t === 'undo') S.str.delete(o.u);
   else if (o.t === 'clr') S.str.clear();
@@ -99,9 +109,10 @@ async function poll() {
   try {
     const r = await lApi(`items?id=gt.${S.last}&order=id.asc&limit=500`);
     if (!r.ok) throw new Error(`read failed (${r.status}) ${(await r.text()).slice(0, 140)}`);
-    const rows = await r.json(); let bad = 0;
-    for (const row of rows) { S.last = row.id; try { apply(await decJ(row.data)); } catch { bad++; } }
-    if (rows.length) { redraw(); renderStk(); renderLetters(); renderSaved(); renderHomeNonsense(); }
+    const rows = await r.json(); let bad = 0, other = false;
+    for (const row of rows) { S.last = row.id; try { const o = await decJ(row.data); other ||= o.t !== 'snow'; apply(o); } catch { bad++; } }
+    if (rows.length === 500) setTimeout(poll, 50);
+    if (other) { redraw(); renderStk(); renderLetters(); renderSaved(); renderHomeNonsense(); }
     if (S.dirtyImg) { S.dirtyImg = false; grid('gallery'); home(); renderHomeNonsense(); }
     setSt(bad ? `live: ${bad} items could not be decrypted (different passphrase?)` : 'live ✓ connected', !bad);
   } catch (e) { setSt('live error: ' + e.message, false); } finally { busy = false; }
@@ -153,15 +164,28 @@ function mkUp(sec) {
 }
 function storageBar() {
   const up = [...S.imgs.values(), ...S.sav.values()].reduce((n, o) => n + (o.sz || 0), 0), mb = (x) => (x / 1048576).toFixed(1);
-  $('#store').value = manifest.used || 0; $('#store2').value = up;
-  const left = (x) => `${Math.floor(Math.max(0, 1073741824 - x) / 1048576)} MB`;
-  $('#archiveUsed').textContent = left(manifest.used || 0);
-  $('#uploadsUsed').textContent = left(up);
+  const GB = 1073741824, free = (x) => Math.max(0, GB - x);
+  const show = (text, pct, bar, left, of) => {          // MB left, per cent left, and the little bar
+    $(text).textContent = `${Math.floor(left / 1048576)} MB`;
+    $(pct).textContent = `${Math.floor(left / of * 100)}%`;
+    $(bar).style.width = `${left / of * 100}%`;
+  };
+  show('#totalLeft', '#pctTotal', '#store', free(manifest.used || 0) + free(up), 2 * GB);
+  show('#uploadsUsed', '#pctUp', '#store2', free(up), GB);
   fitHome();
   $('#storeTxt').textContent = `Built archive: ${mb(manifest.used || 0)} MB of 1 GB · uploads: ${mb(up)} MB of about 1 GB (encrypted sizes)`;
 }
 
 /* ---------- galleries (her build + anything either of you uploaded) ---------- */
+// "243 days (7 months 29 days)"
+function togetherText(from, now) {
+  const word = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const plus = (m) => { const d = new Date(from.getFullYear(), from.getMonth() + m, 1); d.setDate(Math.min(from.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d; };
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let months = (today.getFullYear() - from.getFullYear()) * 12 + today.getMonth() - from.getMonth();
+  if (plus(months) > today) months--;
+  return `${word(Math.floor((now - from) / 864e5), 'day')} (${word(months, 'month')} ${word(Math.round((today - plus(months)) / 864e5), 'day')})`;
+}
 const ink = (h) => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) > 150 ? '#14101f' : '#fff'; };
 const imgUrl = (it, suf) => (imgUrl.c[it.id + suf] ??= it.up
   ? stGet(it.id + suf).then(decBytes).then((d) => URL.createObjectURL(new Blob([d], { type: it.mime || 'image/webp' })))
@@ -232,13 +256,16 @@ const BOX = (c) => `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="2
 const BOXC = ['#b79cff', '#9fd8c4', '#f2b6d9', '#ffd89a', '#9cc4ff'];
 const ENV = '<svg viewBox="0 0 200 150" aria-hidden="true"><rect x="5" y="15" width="190" height="125" rx="4" fill="#f3ecd9" stroke="#d3c7a8" stroke-width="2"/><path d="M5 140 82 78M195 140 118 78" stroke="#d3c7a8" stroke-width="2" fill="none"/><path d="M5 15 100 90 195 15z" fill="#efe6cf" stroke="#d3c7a8" stroke-width="2"/><path d="M100 68c10-1 18 6 17 16s-9 18-18 17-17-8-17-17 8-15 18-16z" fill="#a37be8" stroke="#7b52c9" stroke-width="2"/><text x="100" y="92" text-anchor="middle" font-size="17" fill="#eadfff">♡</text></svg>';
 let wKey = null;
+// a gift with "code": "..." in content/gifts.json stays hidden until that code is typed in the search bar on Home
+const plainCode = (x) => String(x ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+function foundCodes() { try { return new Set(JSON.parse(ls.get('pp-codes') || '[]')); } catch { return new Set(); } }
 function gifts() {
   const extra = [];   // the emerald wall shows up by itself once wall.png is in content/minecraft/
   if (manifest.mc.wall && !manifest.gifts.some((g) => g.type === 'emerald')) extra.push({ type: 'emerald', title: 'Emerald wall', comment: 'ur my emerald btw', secret: 'to be continued...' });
   return [
-    ...[...manifest.gifts, ...extra].map((g) => ({ ...g, kind: g.type, body: g.text })),
+    ...[...manifest.gifts, ...extra].filter((g) => !plainCode(g.code) || foundCodes().has(plainCode(g.code))).map((g) => ({ ...g, kind: g.type, body: g.text })),
     ...manifest.letters.map((l) => ({ kind: 'letter', title: l.title, from: l.from, unlock: l.unlock, file: l.id })),
-    ...[...S.letters.values()].map((l) => ({ kind: 'letter', title: l.title, from: l.from, unlock: l.unlock, sent: l.sent, body: l.body })),
+    ...[...S.letters.values()].map((l) => ({ kind: 'letter', title: l.title, from: l.from, unlock: l.unlock, sent: l.sent, body: l.body, stk: l.stk, h: l.h })),
   ];
 }
 function renderLetters() {
@@ -247,7 +274,7 @@ function renderLetters() {
   boxes.className = 'lt-gifts'; mail.className = 'lt-letters'; el.append(boxes, mail);
   gifts().forEach((g, i) => {
     const sealed = g.unlock && g.unlock > t, b = document.createElement('button');
-    const isL = g.kind === 'letter', art = isL ? D['lt-letter1'] || D.envelope : D['lt-gift'] || D.giftbox;
+    const isL = g.kind === 'letter', art = isL ? D['lt-k10'] || D.envelope : D['lt-k11'] || D.giftbox;
     b.type = 'button'; b.className = 'slot' + (isL ? ' letter' : '') + (sealed ? ' sealed' : ''); b.title = g.title;
     b.innerHTML = (art ? `<img src="${art}" alt="">` : isL ? ENV : BOX(BOXC[i % BOXC.length])) + '<span></span>'; b.lastChild.textContent = (sealed ? '🔒 ' : '') + g.title;
     b.onclick = () => openGift(g, sealed); (isL ? mail : boxes).append(b);
@@ -272,13 +299,24 @@ function openGift(g, sealed) {
   v.scrollTop = 0;
 }
 function letter(g, gb) {
-  gb.innerHTML = '<button class="env" aria-label="open the letter">' + (D['lt-letter1'] || D.envelope ? `<img src="${D['lt-letter1'] || D.envelope}" alt="">` : ENV) + '<small>tap to open</small></button><div class="paper" hidden><div class="pb"></div><small></small></div>';
+  gb.innerHTML = '<button class="env" aria-label="open the letter">' + (D['lt-k10'] || D.envelope ? `<img src="${D['lt-k10'] || D.envelope}" alt="">` : ENV) + '<small>tap to open</small></button><div class="paper" hidden><div class="pb"></div><small></small></div>';
   gb.querySelector('.env').onclick = async () => {
     gb.querySelector('.env').hidden = true; const p = gb.querySelector('.paper'); p.hidden = false;
     p.querySelector('.pb').textContent = g.body ?? new TextDecoder().decode(await dec(g.file + '.enc'));
     p.querySelector('small').textContent = [g.from && 'from ' + g.from, g.sent || g.unlock].filter(Boolean).join(' · ');
+    sealedStickers(p, g);
     renderStk();
   };
+}
+// stickers that were sealed inside a letter: same spot and size as when it was written
+function sealedStickers(paper, g) {
+  if (g.h) paper.querySelector('.pb').style.minHeight = `${g.h * 100}cqw`;
+  for (const s of g.stk || []) {
+    const im = new Image(); im.className = 'sealed-stk'; im.alt = 'sticker'; im.draggable = false;
+    im.style.cssText = `left:${s.x * 100}%;top:${s.y * 100}cqw;width:${s.z * 100}cqw;transform:translate(-50%,-50%) rotate(${s.r || 0}deg)`;
+    blob(s.i + '-s').then((u) => { im.src = u; }).catch(() => im.remove());
+    paper.append(im);
+  }
 }
 function dl(g, gb) {
   gb.innerHTML = '<p class="gn"></p><img class="pv" alt=""><button class="btn">download</button>';
@@ -289,10 +327,16 @@ function dl(g, gb) {
 }
 let DICT = null;   // english word list for guess-it, loaded once the first time the game opens (words.txt)
 const getDict = () => (DICT ||= fetch('words.txt').then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => new Set(t.split('\n'))).catch(() => null));
+// spare words for "try another one". Your own come first: add "words": ["...", "..."] to the wordle gift in content/gifts.json
+const SPARE_WORDS = ['cuddle', 'sunset', 'flower', 'cookie', 'planet', 'orange', 'winter', 'garden', 'pillow', 'candle', 'rabbit', 'melody', 'honey', 'cherry', 'blanket', 'meadow', 'bubble', 'pancake', 'kitten', 'snowman', 'marshmallow', 'butterfly', 'strawberry', 'moonlight'];
 function wordle(g, gb) {
   // "word" can be one word (classic) or a whole sentence. Spaces become gaps, punctuation is shown as-is, only a-z are guessed.
-  const raw = String(g.sentence || g.word || '').trim().replace(/\s+/g, ' '), w = raw.toLowerCase().replace(/[^a-z]/g, ''), N = w.length;
-  const sentence = raw.includes(' ') || !!g.sentence, MAX = Math.max(1, Math.floor(+g.tries) || (sentence ? 8 : 6)), sk = 'pp-w-' + g.title;
+  const first = String(g.sentence || g.word || '').trim(), more = Array.isArray(g.words) ? g.words : [];
+  const pool = [...new Set([first, ...more, ...SPARE_WORDS].map((x) => String(x).trim()).filter((x) => /[a-z]/i.test(x)))];
+  const ik = 'pp-wi-' + g.title, round = first ? Math.max(0, Math.floor(+ls.get(ik)) || 0) % pool.length : 0;
+  const another = () => { ls.set(ik, String((round + 1) % pool.length)); removeEventListener('keydown', wKey); wordle(g, gb); };
+  const raw = (first ? pool[round] : '').replace(/\s+/g, ' '), w = raw.toLowerCase().replace(/[^a-z]/g, ''), N = w.length;
+  const sentence = raw.includes(' ') || (!round && !!g.sentence), MAX = Math.max(1, Math.floor(+g.tries) || (sentence ? 8 : 6)), sk = 'pp-w-' + g.title + (round ? ':' + pool[round] : '');
   if (!N) { gb.textContent = 'no word set yet (edit content/gifts.json)'; return; }
   const words = raw.split(' ').map((t) => [...t].map((ch) => (/[a-z]/i.test(ch) ? { l: true } : { l: false, ch })));
   const chunks = words.map((wd) => wd.filter((p) => p.l).length).filter(Boolean), mine = new Set(raw.toLowerCase().split(' ').map((t) => t.replace(/[^a-z]/g, '')).filter(Boolean));
@@ -302,7 +346,7 @@ function wordle(g, gb) {
   const won = () => gs.includes(w), over = () => won() || gs.length >= MAX;
   gb.innerHTML = '<p class="gn"></p><p class="wm" role="status" aria-live="polite"></p><div class="wg"></div><p class="wcount"></p><div class="kb"></div>';
   gb.classList.add('wgame'); gb.classList.toggle('wsent', sentence);
-  gb.querySelector('.gn').textContent = g.hint || (sentence ? `a whole sentence: ${N} letters, ${MAX} tries` : `${N} letters, ${MAX} tries`);
+  gb.querySelector('.gn').textContent = (!round && g.hint) || (sentence ? `a whole sentence: ${N} letters, ${MAX} tries` : `${N} letters, ${MAX} tries`);
   const grid = gb.querySelector('.wg'), kb = gb.querySelector('.kb'), msg = gb.querySelector('.wm'), count = gb.querySelector('.wcount');
   const press = (k) => {
     if (over()) return; msg.textContent = '';
@@ -343,8 +387,12 @@ function wordle(g, gb) {
     }
     count.textContent = sentence && !over() ? `${cur.length} / ${N} letters · try ${Math.min(gs.length + 1, MAX)} of ${MAX}` : '';
     msg.classList.toggle('win', won());
-    if (won()) msg.textContent = (g.reward || 'you got it! 💜') + (sentence ? ` “${raw}”` : '');
-    else if (gs.length >= MAX) { msg.textContent = `out of tries. it was “${raw}”. `; const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'try again'; b.onclick = () => { gs = []; cur = ''; ls.set(sk, '[]'); draw(); }; msg.append(b); }
+    const button = (text, go) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = text; b.onclick = go; msg.append(b); };
+    if (won()) { msg.textContent = (g.reward || 'you got it! 💜') + (sentence ? ` “${raw}”` : ''); button('try another one →', another); }
+    else if (gs.length >= MAX) { msg.textContent = `out of tries. it was “${raw}”. `; button('try again', () => { gs = []; cur = ''; ls.set(sk, '[]'); draw(); }); button('try another one →', another); }
+    // only the rows scroll: keep the one you are typing in view, the keyboard never leaves the window
+    const row = grid.children[Math.min(gs.length, MAX - 1)];
+    if (row) grid.scrollTop = row.offsetTop - grid.offsetTop - (grid.clientHeight - row.offsetHeight) / 2;
   }
   wKey = (e) => { if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input,textarea')) return; press(e.key); };
   addEventListener('keydown', wKey); draw();
@@ -463,6 +511,7 @@ function stopEditingSticker(wrap) {
 function stickerTarget(s) {
   const a = s.anchor; if (!a) return null;
   if (a.id === 'canvas') return $('#cvWrap');
+  if (a.id === 'sheet') return $('#lform .lt-sheet');
   if (a.id === 'drawing') {
     const dialog = $('#lb2');
     if (dialog.open && dialog.dataset.stickerKey === a.key) return $('#lbImageWrap');
@@ -479,6 +528,7 @@ function stickerTarget(s) {
 function stickerTargetOpen(s, target) {
   if (!target || target.hidden || target.closest('[hidden]')) return false;
   const id = s.anchor.id;
+  if (id === 'sheet') return s.by === me() && $('.lt-write').open && curView === 'stuff';   // a letter you are still writing is yours only
   if (id === 'paint' || id === 'canvas') return $('#paint').classList.contains('open');
   if (id === 'drawing') return target === $('#lbImageWrap')
     ? $('#lb2').open && $('#lb2').dataset.stickerKey === s.anchor.key
@@ -503,6 +553,7 @@ function anchorForPoint(x, y) {
   if (lightboxImage && lightboxKey.startsWith('gallery:')) {
     return { id: 'drawing', key: lightboxKey, x, y, target: lightboxImage };
   }
+  if (wrap.closest('#lform')) return { id: 'sheet', x, y, target: $('#lform .lt-sheet') };
   const paper = wrap.closest('#gift .paper');
   if (paper) return { id: 'paper', key: $('#gift').dataset.stickerKey, x, y, target: paper };
   for (const id of ['music', 'paint', 'lb2', 'mcBook', 'mcPanel']) {
@@ -522,6 +573,7 @@ function attachStickerAt(s, wrap, x, y) {
   if (area && area.target) {
     const r = area.target.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
     const centerX = wr.left + wr.width / 2, centerY = wr.top + wr.height / 2;
+    if (area.id === 'sheet') s.by = me();
     s.anchor = { id: area.id, key: area.key, x: Math.max(0, Math.min(1, (centerX - r.left) / r.width)), y: Math.max(0, Math.min(1, (centerY - r.top) / r.height)) };
   } else {
     s.anchor = null;
@@ -656,6 +708,7 @@ function buildPalette() {
         y: scrollY + innerHeight * .45,
         r: Math.round(Math.random() * 30 - 15), z: 6 };
       if ($('#paint').classList.contains('open')) s.anchor = { id: 'canvas', x: .5, y: .5 };
+      else if (curView === 'stuff' && $('.lt-write').open) { s.anchor = { id: 'sheet', x: .75, y: .6 }; s.by = me(); }
       S.stk.set(s.u, s); renderStk(); saveSticker(s);
     };
     p.append(b);
@@ -760,8 +813,8 @@ function home() {
   $('#note').textContent = notes.length ? '“' + notes[Math.floor(Date.now() / 864e5) % notes.length] + '”' : 'a quiet place for everything we want to keep.';
   $('#homeDrawingsCount').textContent = `${imagesFor('gallery').length} files`;
   const days = [];
-  if (C.since) days.push(`${Math.floor((Date.now() - new Date(C.since)) / 864e5)} days of us 💜`);
-  $('#days').textContent = days.join('  ·  ');
+  if (C.since) days.push(togetherText(new Date(C.since), new Date()));
+  $('#days').textContent = days.join('');
   const birthdayCountdown = $('#birthdayCountdown'), birthdayDate = $('#birthdayDate');
   const birthday = /^(\d{1,2})-(\d{1,2})$/.exec(C.birthday || '');
   const month = birthday ? Number(birthday[1]) : 0, date = birthday ? Number(birthday[2]) : 0;
@@ -849,12 +902,19 @@ function renderHomeNonsense() {
     const code = input.value.trim().toLocaleLowerCase();
     const eggs = C.easterEggs && typeof C.easterEggs === 'object' && !Array.isArray(C.easterEggs) ? C.easterEggs : {};
     const match = Object.entries(eggs).find(([word]) => word.trim().toLocaleLowerCase() === code);
-    if (match && typeof match[1] === 'string' && match[1].trim()) {
+    const hidden = manifest.gifts.find((g) => plainCode(g.code) && plainCode(g.code) === plainCode(input.value));
+    if (hidden) {                                   // the right code: the new gift appears and opens
+      ls.set('pp-codes', JSON.stringify([...foundCodes().add(plainCode(hidden.code))]));
+      status.hidden = true; input.value = ''; input.blur();
+      renderLetters(); switchView('stuff');
+      openGift({ ...hidden, kind: hidden.type, body: hidden.text }, hidden.unlock && hidden.unlock > today());
+      rain(['🎁', '💜', '✨']);
+    } else if (match && typeof match[1] === 'string' && match[1].trim()) {
       status.hidden = true;
       input.value = '';
       openNonsenseNote('A little secret', match[1]);
     } else {
-      status.textContent = Object.keys(eggs).length ? 'Nothing tucked away under that word yet.' : 'No little codes set up yet — more secrets later.';
+      status.textContent = Object.keys(eggs).length || manifest.gifts.some((g) => g.code) ? 'Nothing tucked away under that word yet.' : 'No little codes set up yet — more secrets later.';
       status.hidden = false;
     }
   };
@@ -924,6 +984,7 @@ function warnDecor(message, error) {
 }
 async function decorate() {
   const root = document.documentElement;
+  setTimeout(() => root.classList.remove('bar-wait'), 8000);   // never leave the menu hidden if something fails to load
   if (!manifest.decor.bg) warnDecor('Your custom background is not in this build. Run npm.cmd run build, then refresh.');
   for (const [name, id] of Object.entries(manifest.decor)) {
     try {
@@ -942,15 +1003,27 @@ async function decorate() {
     try { root.style.setProperty('--hm-' + name, `url(${await blob(id)})`); }
     catch (error) { warnDecor(`Could not load the home art "${name}". Run npm.cmd run build and refresh.`, error); }
   }
-  // Little things art (content/decor3): --lt-lo1 ... --lt-lo7, plus the gift and envelope pictures
-  for (const [name, id] of Object.entries(manifest.decor3)) {
+  // Little things art (content/decor4): --lt-k1 ... --lt-k14, plus the envelope (k10) and gift (k11) pictures
+  for (const [name, id] of Object.entries(manifest.decor4)) {
     try { const u = await blob(id); D['lt-' + name] = u; root.style.setProperty('--lt-' + name, `url(${u})`); }
     catch (error) { warnDecor(`Could not load the Little things art "${name}". Run npm.cmd run build and refresh.`, error); }
   }
-  if (!manifest.decor3.lo5) warnDecor('The Little things art is missing. Put the pictures in content/decor3 and the new build.mjs in docs, run npm.cmd run build, then refresh.');
+  window.snowHair = {};   // snowman hair, used by snow.js
+  for (const [name, id] of Object.entries(manifest.details)) {
+    try {
+      const url = await blob(id);
+      if (name === 'teto' || name === 'miku') window.snowHair[name] = url;
+      else root.style.setProperty('--bar-' + name, `url(${url})`);
+    } catch (error) { warnDecor(`Could not load "${name}" from details. Run npm.cmd run build and refresh.`, error); }
+  }
+  root.classList.remove('bar-wait');                     // pictures are in: show the bar
+  if (!manifest.details.image1) warnDecor('The new top bar is not in this build: put Image1 to Image23 and h1 h2 h3 in content/details, put the new build.mjs in docs, run npm.cmd run build, then refresh.');
+  if (manifest.decor4.k13 && !manifest.decor4.dot) warnDecor('The dotted letter paper is missing: put dot.png in content/decor4, put the new build.mjs in docs, run npm.cmd run build, then refresh.');
+  if (!manifest.decor4.k13) warnDecor('The Little things art is missing. Put k1 to k14 in content/decor4 and the new build.mjs in docs, run npm.cmd run build, then refresh.');
   if (!manifest.decor2.img2) warnDecor('The Home page art is not in this build. Put Image1-6, Image9-12, leaf, leafbro, loh and mcleaf in content/decor2, run npm.cmd run build, then refresh.');
   else if (!manifest.decor2.img10) warnDecor('Some Home pictures are missing. Put the new build.mjs in the main project folder (not docs), run npm.cmd run build, then refresh.');
-  if (!manifest.decor1.img1) warnDecor('The Drawings page art is not in this build. Put img1 to img7 in content/decor1, run npm.cmd run build, then refresh.');
+  if (!manifest.decor1.img1) warnDecor('The Drawings page art is not in this build. Put img1 to img8 in content/decor1, run npm.cmd run build, then refresh.');
+  else if (!manifest.decor1.img8) warnDecor('The new side strip is missing: put img8 in content/decor1, put the new build.mjs in docs, run npm.cmd run build, then refresh.');
 }
 let started = false;
 async function start() {
@@ -989,14 +1062,28 @@ async function start() {
   const missing = ['url', 'key', 'email'].filter((name) => !C[name]);
   setSt(live ? 'live: connecting…' : `live is off: add ${missing.join(', ')} in docs/config.js`, live);
   home(); grid('gallery'); renderLetters(); renderSaved(); tickClock(); setInterval(tickClock, 30000); window.mcInit && window.mcInit({ dec, manifest, D }); window.mcBoot && window.mcBoot(gifts().find((g) => g.kind === 'minecraft'), { dec, manifest, D });
-  if (live) { $('#paintDock').hidden = false; $('#paintTab').hidden = false; mkUp('gallery'); poll(); setInterval(() => { if (!document.hidden) poll(); }, 8000); }
+  if (live) { $('#paintDock').hidden = false; $('#paintTab').hidden = false; mkUp('gallery'); poll(); setInterval(() => { if (!document.hidden) poll(); }, 8000); setInterval(() => { if (!document.hidden && curView === 'home') poll(); }, 3000); }
   else { $('#paintDock').hidden = true; $('#paintTab').hidden = true; $('#lform').closest('details').hidden = true; }
 }
 $('#lform').addEventListener('submit', (e) => {
   e.preventDefault();
   const o = { t: 'letter', u: crypto.randomUUID(), title: $('#lt').value.trim(), body: $('#lb').value.trim(), from: $('#lf').value.trim(), unlock: $('#lu').value, sent: today() };
-  S.letters.set(o.u, o); renderLetters(); send(o); ls.set('pp-from', o.from); e.target.closest('details').open = false; e.target.reset(); $('#lf').value = o.from;
+  // seal the stickers on the paper into the letter
+  const sheet = $('#lform .lt-sheet').getBoundingClientRect(), sealed = [];
+  for (const [u, s] of S.stk) {
+    if (s.anchor?.id !== 'sheet' || s.by !== me()) continue;
+    const width = (s.z || 6) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    (o.stk ||= []).push({ i: s.i, x: s.anchor.x, y: s.anchor.y * sheet.height / sheet.width, z: width / sheet.width, r: s.r || 0 });
+    sealed.push(u);
+  }
+  o.h = sheet.height / sheet.width;
+  S.letters.set(o.u, o); renderLetters(); send(o);
+  sealed.forEach((u) => { S.stk.delete(u); send({ t: 'stk', u, del: 1 }); }); if (sealed.length) keepStk(); ls.set('pp-from', o.from); e.target.closest('details').open = false; e.target.reset(); $('#lb').style.height = ''; $('#lf').value = o.from; renderStk();
 });
+// the paper grows with what you write, so nothing scrolls away from its stickers
+const growPaper = () => { const b = $('#lb'); b.style.height = 'auto'; b.style.height = b.scrollHeight + 'px'; renderStk(); };
+$('#lb').addEventListener('input', growPaper);
+$('.lt-write').addEventListener('toggle', () => { if ($('.lt-write').open && $('#lb').value) growPaper(); else renderStk(); });
 $$('[data-view]').forEach((b) => b.addEventListener('click', () => {
   switchView(b.dataset.view);
 }));

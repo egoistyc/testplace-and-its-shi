@@ -58,6 +58,7 @@
   }
   const tipMove = (e) => {
     if (!tip || tip.hidden) return;
+    if (!e.target.closest?.('[data-tip]')) { tip.hidden = true; return; }      // whatever had the name is gone
     const w = tip.offsetWidth, flip = e.clientX + 14 + w > innerWidth - 8;     // near the right edge (the side bar) the name opens to the left
     tip.style.left = (flip ? e.clientX - w - 14 : e.clientX + 14) + 'px'; tip.style.top = e.clientY - 34 + 'px';
   };
@@ -335,13 +336,21 @@
     if (typeof live !== 'undefined' && live && typeof send === 'function') send(o); else set('pots2', [...pots.values()]);
   }
   async function drawPot(p, animate) {
-    let d = document.querySelector(`.mc-pot[data-id="${p.u}"]`);
     const [potU, tulU] = await Promise.all([imgUrl('pot'), imgUrl('tulip')]);
     if (!potU || !pots.has(p.u)) return;
     p = pots.get(p.u);
     const [pb, tb] = await Promise.all([bbox(potU), tulU ? bbox(tulU) : null]);
+    if (!pots.has(p.u)) return;                                                 // destroyed while the pictures were loading
+    p = pots.get(p.u);
+    let d = document.querySelector(`.mc-pot[data-id="${p.u}"]`);                // look only now, or two draws at once make two copies
     if (!d) {
       d = el('div', 'mc-pot', document.body); d.dataset.id = p.u; d.dataset.tip = 'Flower Pot';
+      d.ondblclick = (e) => {                                                   // double click = destroy it, for both of you
+        e.preventDefault(); e.stopPropagation(); if (!pots.has(p.u)) return;
+        const r = d.getBoundingClientRect();
+        emitPot({ t: 'pot', u: p.u, v: p.v, del: 1 }); d.remove(); if (tip) tip.hidden = true;
+        burst(r.left + r.width / 2, r.top + r.height / 2, ['#b5835a', '#8a5a36', '#ffb3d1'], 14, { spread: 40 });
+      };
       d.oncontextmenu = (e) => {                                                // right click with empty hands = pick the pot up
         if (carry || !st || !st.urls.pot) return; e.preventDefault();
         emitPot({ t: 'pot', u: p.u, v: p.v, del: 1 }); const r = d.getBoundingClientRect(); mouse.x = e.clientX; mouse.y = e.clientY; d.remove();
@@ -383,7 +392,7 @@
     burst(cx, cy, ['#5fb85f', '#3b8a3b', '#ffb3d1'], 12, { spread: 36, up: 20 });
   }
   window.mcPot = (o) => {                                                       // called by app.js for every pot event in the log
-    if (o.del) { pots.delete(o.u); const d = document.querySelector(`.mc-pot[data-id="${o.u}"]`); if (d) d.remove(); return; }
+    if (o.del) { pots.delete(o.u); const d = document.querySelector(`.mc-pot[data-id="${o.u}"]`); if (d) d.remove(); if (tip) tip.hidden = true; return; }
     pots.set(o.u, o); if (api) drawPot(o);
   };
   window.mcView = (v) => {                                                      // called by app.js when you switch tabs

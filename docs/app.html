@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="has-bar bar-wait">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,15 +7,17 @@
   <title>our place</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261213">
   <link rel="stylesheet" href="display.css">
   <link rel="stylesheet" href="minecraft.css">
   <link rel="stylesheet" href="app-theme.css?v=20261215c">
   <link rel="stylesheet" href="ice-theme.css?v=20261215c">
-  <link rel="stylesheet" href="drawings-theme.css?v=20261217">
-  <link rel="stylesheet" href="home-theme.css?v=20261224">
-  <link rel="stylesheet" href="little-theme.css?v=20261224b">
+  <link rel="stylesheet" href="drawings-theme.css?v=20261230">
+  <link rel="stylesheet" href="home-theme.css?v=20261230">
+  <link rel="stylesheet" href="little-theme.css?v=20261231">
+  <link rel="stylesheet" href="fx.css?v=6">
+  <link rel="stylesheet" href="bar.css?v=3">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -122,19 +124,24 @@
 
         <div id="nonsense-pill-list" class="hm-nonsense-list"></div>
 
-        <!-- Image5: box 1 = storage left, box 2 = days of us -->
+        <!-- storage + days boxes: mockup 698 x 238 (content/details: Image24 and h3); see .sb-* in home-theme.css -->
         <div class="hm-stats">
-          <div class="hm-stat hm-stat-1 hm-fit">
-            <p class="hm-stat-title">♡ storage left</p>
-            <div class="hm-bars">
-              <div><div class="hm-barlabel">archive</div><b id="archiveUsed"></b><progress id="store" max="1073741824" value="0" class="archive-progress"></progress></div>
-              <div><div class="hm-barlabel">our uploads</div><b id="uploadsUsed"></b><progress id="store2" max="1073741824" value="0" class="archive-progress"></progress></div>
+          <div class="sb-outer sb-top">
+            <div class="sb-inner sb-l">
+              <i class="sb-heart" aria-hidden="true"></i><p class="sb-title">storage left (total)</p>
+              <p class="sb-mb"><span id="totalLeft"></span> free</p>
+              <span class="sb-bar" aria-hidden="true"><i id="store"></i></span><span class="sb-pct" id="pctTotal"></span>
             </div>
-            <p id="storeTxt" class="sr-only"></p>
+            <div class="sb-inner sb-r">
+              <i class="sb-heart" aria-hidden="true"></i><p class="sb-title">uploads</p>
+              <p class="sb-mb"><span id="uploadsUsed"></span> free</p>
+              <span class="sb-bar" aria-hidden="true"><i id="store2"></i></span><span class="sb-pct" id="pctUp"></span>
+            </div>
           </div>
-          <div class="hm-stat hm-stat-2 hm-fit">
-            <p class="hm-stat-title">days together</p>
-            <span id="days" class="hm-days"></span>
+          <div class="sb-outer sb-bottom">
+            <p class="sb-phrase">days together</p>
+            <p class="sb-days" id="days"></p>
+            <p id="storeTxt" class="sr-only"></p>
           </div>
         </div>
         <!-- removed from the Home design but kept (hidden) so nothing breaks; move them back whenever you want -->
@@ -168,23 +175,30 @@
       </section>
 
       <section id="v-stuff" class="view-section lt" hidden>
-        <!-- Little things art (content/decor3). Positions copy the 480x360 mockup; see little-theme.css -->
+        <!-- Little things art (content/decor4). Positions copy the 1221 x 675 mockup; see little-theme.css -->
         <div class="lt-side lt-side-l" aria-hidden="true"></div>
         <div class="lt-side lt-side-r" aria-hidden="true"></div>
-        <div class="lt-titlebar">
-          <div><h2>Little things</h2><p>gifts &amp; letters, for us ♡</p></div>
+        <div class="lt-shelf lt-shelf-1" aria-hidden="true"></div>
+        <div class="lt-shelf lt-shelf-2" aria-hidden="true"></div>
+        <div class="lt-back lt-back-gifts" aria-hidden="true"></div>
+        <div class="lt-back lt-back-top" aria-hidden="true"></div>
+        <div class="lt-back lt-back-letters" aria-hidden="true"></div>
+        <div class="lt-titlebar"><h2>Little things</h2><p>gifts &amp; letters, for us ♡</p></div>
+        <div class="lt-writebox">
           <details class="lt-write">
             <summary>✎ write a letter</summary>
             <form id="lform">
               <input id="lt" maxlength="80" placeholder="a little title" required>
-              <textarea id="lb" maxlength="4000" rows="5" placeholder="write something for later..." required></textarea>
+              <div class="lt-sheet"><textarea id="lb" maxlength="4000" rows="5" placeholder="write something for later..." required></textarea></div>
               <div class="lt-row"><input id="lf" maxlength="40" placeholder="from"><input id="lu" type="date" aria-label="Unlock date"></div>
               <button>seal this letter</button>
               <button type="button" class="lt-cancel" onclick="this.closest('details').open = false">close</button>
             </form>
           </details>
         </div>
-        <div class="lt-panel"><div id="inv"></div></div>
+        <div class="lt-label lt-label-letters">Shit text bro :3</div>
+        <div class="lt-label lt-label-gifts">NOt gifts bro :d</div>
+        <div id="inv"></div>
         <div id="gift" class="giftview" hidden></div>
       </section>
     </main>
@@ -197,6 +211,8 @@
     </section>
   </div>
 
+  <div class="dg-side dg-side-l" aria-hidden="true"></div>
+  <div class="dg-side dg-side-r" aria-hidden="true"></div>
   <div class="dg-mascot" aria-hidden="true"></div>
   <div class="fixed bottom-4 left-4 z-40 flex gap-2">
     <button id="wishesTab" class="rounded-full border border-white/80 bg-white/80 px-3 py-3 font-mono text-[10px] text-ink shadow-lg backdrop-blur transition hover:-translate-y-0.5 sm:px-4 sm:text-[11px]" onclick="openWishesModal()">♡ wishes</button>
@@ -257,7 +273,9 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="config.js"></script>
-  <script src="minecraft.js"></script>
-  <script src="app.js?v=20261224"></script>
+  <script src="minecraft.js?v=20261230"></script>
+  <script src="app.js?v=20261236"></script>
+  <script src="fx.js?v=4"></script>
+  <script src="snow.js?v=5"></script>
 </body>
 </html>

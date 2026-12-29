@@ -138,3 +138,42 @@ body[data-theme="home"] #app ~ div.fixed.bottom-4.left-4 { left: auto; right: 1r
 /* side frames run the whole window height */
 #v-home.hm { animation: none; transform: none; }   /* so the frames can stick to the screen edges */
 .hm-side i, .hm-side b { position: fixed; top: 0; bottom: 0; }
+
+/* ---- side frames, as in the template: a wide margin (84 wide, full height), vine on its inner edge.
+   The picture is never squeezed: on a narrower window it is cut off at the screen edge instead. ---- */
+body[data-theme="home"] { --side: min(calc(var(--u) * 84), calc(max(0px, 50vw - var(--u) * 240) + var(--u) * 14)); }
+.hm-side i { width: var(--side); background-size: calc(var(--u) * 84) calc(var(--u) * 338); }
+.hm-side-l i { left: 0; background-position: right top; }
+.hm-side-r i { right: 0; background-position: left top; }
+.hm-side-l b { left: calc(var(--side) - var(--u) * 16); }
+.hm-side-r b { right: calc(var(--side) - var(--u) * 16); }
+/* the tabs on the screen edge stay on top of the frames */
+body[data-theme="home"] :is(#paintTab, #mcTab, #mcStrip) { z-index: 36; }
+
+/* ---------- storage + days boxes (mockup 698 x 238). --m is one mockup pixel ---------- */
+#v-home .hm-stats { --m: calc(var(--u) * 221 / 698); --x: 24; --y: 240; --w: 221; --h: 75.4; background: none; font-family: 'BarFont', 'Carlito', Calibri, sans-serif; }
+#v-home .hm-stats p { margin: 0; white-space: nowrap; line-height: 1; }
+.sb-outer { position: absolute; left: 0; width: calc(var(--m) * 698); height: calc(var(--m) * 111); background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20698%20111%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M1.5%201.5H678L696.5%2020V109.5H20L1.5%2091Z%27%20fill%3D%27%23f1e3ff%27%20stroke%3D%27%237b9140%27%20stroke-width%3D%273%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.sb-top { top: 0; } .sb-bottom { top: calc(var(--m) * 127); }
+.sb-inner { position: absolute; top: calc(var(--m) * 11); height: calc(var(--m) * 89); }
+.sb-l { left: calc(var(--m) * 17); width: calc(var(--m) * 322); }
+.sb-r { left: calc(var(--m) * 349); width: calc(var(--m) * 336); }
+.sb-inner::before { content: ''; position: absolute; inset: 0; background: var(--bar-image24, linear-gradient(#e7d1fe, #e7d1fe)) 0 0 / 100% 100% no-repeat; }
+.sb-r::before { transform: rotate(180deg); }                         /* the cut corner points the other way */
+.sb-inner > * { position: absolute; }
+.sb-heart { left: calc(var(--m) * 7); top: calc(var(--m) * 8); width: calc(var(--m) * 35); height: calc(var(--m) * 29); background: var(--bar-h3) center / contain no-repeat; }
+.sb-title { left: calc(var(--m) * 48); top: calc(var(--m) * 11); font-size: calc(var(--m) * 25); color: #3d2a6e; }
+.sb-mb { left: calc(var(--m) * 28); top: calc(var(--m) * 41); font-size: calc(var(--m) * 24.5); font-weight: 700; color: #241748; }
+.sb-r .sb-mb { left: calc(var(--m) * 36); }
+.sb-bar { left: calc(var(--m) * 16); top: calc(var(--m) * 67); width: calc(var(--m) * 222); height: calc(var(--m) * 11); box-sizing: border-box; border: 1px solid #a892c8; border-radius: 99px; background: #fbf6ff; overflow: hidden; }
+.sb-r .sb-bar { left: calc(var(--m) * 7); top: calc(var(--m) * 65); }
+.sb-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #9b6dff, #ee78bd); transition: width .6s ease; }
+.sb-pct { left: calc(var(--m) * 249); top: calc(var(--m) * 54); font-size: calc(var(--m) * 24.5); line-height: 1; color: #5b3aa6; }
+.sb-r .sb-pct { left: calc(var(--m) * 240); top: calc(var(--m) * 57); }
+#v-home .sb-phrase { position: absolute; left: calc(var(--m) * 28); top: calc(var(--m) * 11); font-size: calc(var(--m) * 27); font-weight: 700; color: #6a3fb5; }
+#v-home .sb-days { position: absolute; left: calc(var(--m) * 35); top: calc(var(--m) * 50); font-size: calc(var(--m) * 37); font-weight: 700; color: #241748; }
+
+/* the top-right leaves hang from the bar's bottom right corner (--b comes from bar.css; the bar is 997 x 95, 18 from the top) */
+html.has-bar #v-home :is(.hm-loh, .hm-mc-top) { position: fixed; top: calc(var(--b) * 112); }
+html.has-bar #v-home .hm-loh { left: calc(50vw + var(--b) * 498.5 - var(--u) * 35); }
+html.has-bar #v-home .hm-mc-top { left: calc(50vw + var(--b) * 498.5 - var(--u) * 78.5); }
