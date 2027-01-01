@@ -58,7 +58,7 @@ body[data-theme="home"] .archive-progress::-moz-progress-bar { border-radius: 99
 .hm-days::after { content: ' ✦'; -webkit-text-fill-color: #e0a72a; }
 
 .hm-nonsense-list .easter-egg-form { transition: scale .2s, filter .2s; }
-.hm-nonsense-list .easter-egg-form:focus-within { scale: 1.04; filter: drop-shadow(0 0 8px #e9ffb8); }
+.hm-nonsense-list .easter-egg-form:focus-within { box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 0 10px 2px #e9ffb8; }
 .hm-side-l b, .hm-side-r b { transform-origin: top center; animation: fxSway 7s ease-in-out infinite; }
 .hm-side-r b { animation-delay: -3.5s; }
 .hm-garland { transform-origin: top center; animation: fxSway 6s ease-in-out infinite; }
@@ -82,7 +82,7 @@ body[data-theme="stuff"] #gift.giftview:not([hidden]), .lt-write[open] #lform { 
 #g-gallery .cap b { font-family: var(--fx-display); }
 
 /* ---------- entrance: pieces drop in one after another ---------- */
-.hm-greet, .hm-notebar, .hm-stats, .hm-check, .hm-nonsense-list { animation: fxRise .6s ease-out backwards; }
+.hm-greet, .hm-notebar, .hm-stats, .hm-check { animation: fxRise .6s ease-out backwards; }
 .hm-check-top { animation-delay: .1s; } .hm-greet { animation-delay: .15s; } .hm-check-bottom { animation-delay: .2s; }
 .hm-nonsense-list { animation-delay: .3s; } .hm-notebar { animation-delay: .4s; } .hm-stats { animation-delay: .5s; }
 .hm-squares button { animation: fxRise .5s ease-out backwards; }
@@ -123,7 +123,8 @@ body[data-theme="home"] #v-home .hm-stat-1 { top: 16%; height: 33%; }
 body[data-theme="stuff"] #v-stuff details.lt-write { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* ---------- HOME: snow you can play with (drawn by snow.js) ---------- */
-#snow { position: fixed; inset: 0; z-index: 32; pointer-events: none; }
+#snow { position: fixed; inset: 0; z-index: 35; pointer-events: none; }
+#snow-behind { position: fixed; inset: 0; z-index: 33; pointer-events: none; }   /* all resting snow, behind the portable box (z 34) */
 body.snow-over { cursor: grab; }
 body.snow-held, body.snow-held * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 .snow-hint { position: fixed; z-index: 33; left: 50%; bottom: 10px; translate: -50% 0; padding: 6px 14px; border-radius: 99px; background: rgba(255,255,255,.92); color: #2a2158; font: 600 13px 'Space Grotesk', sans-serif; white-space: nowrap; box-shadow: 0 6px 16px -8px rgba(30,15,80,.6); pointer-events: none; }
@@ -144,3 +145,21 @@ body[data-theme="drawings"] header :is(.connection-status, #clockChip, #lock) { 
 body[data-theme="drawings"] header #liveSt { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
 body[data-theme="drawings"] header > nav { display: none; }
 @media (max-width: 760px) { body[data-theme="drawings"] header :is(#clockChip, .connection-status, #logo .font-display) { display: none; } }
+
+/* the portable box: parked on Home, or carried around every page */
+.pbox { position: fixed; z-index: 34; display: block; padding: 0; border: 0; border-radius: 4px; cursor: grab; touch-action: none; user-select: none;
+  background: var(--hm-box, linear-gradient(rgba(64,48,80,.85), rgba(64,48,80,.85))) 0 0 / 100% 100% no-repeat; }
+.pbox[hidden] { display: none; }
+.pbox.held { cursor: grabbing; filter: drop-shadow(0 12px 14px rgba(40,10,80,.4)); }
+
+/* the placeable sign: its board is content/details/sign */
+.mc-sign { position: absolute; z-index: 31; width: clamp(96px, 8vw, 124px); aspect-ratio: 2 / 1; translate: -50% -50%; box-sizing: border-box; padding: 3px 5px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: var(--bar-sign, repeating-linear-gradient(#b8955a 0 22%, #8a6a38 22% 25%)) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(2px 4px 3px rgba(30,15,60,.45)); }
+.mc-sign[hidden] { display: none; }
+.mc-sign.held { cursor: grabbing; filter: drop-shadow(6px 12px 8px rgba(30,15,60,.45)); }
+.mc-sign textarea { width: 100%; height: 100%; resize: none; overflow: hidden; border: 0; outline: 0; padding: 0; background: transparent; box-shadow: none; text-align: center; color: #241505; font: 600 clamp(9px, .72vw, 11px)/1.2 'MCpx', 'Space Grotesk', monospace; cursor: inherit; }
+.mc-sign textarea:focus { cursor: text; background: rgba(255,240,205,.35); }
+.mc-sign textarea::placeholder { color: rgba(36,21,5,.55); }
+.mc-sign-x { position: absolute; right: -8px; top: -8px; width: 18px; height: 18px; padding: 0; border: 2px solid #3b2a12; border-radius: 4px; background: #e8d3a6; color: #3b2a12; font: 700 15px/1 sans-serif; cursor: pointer; opacity: 0; }
+.mc-sign:hover .mc-sign-x, .mc-sign:focus-within .mc-sign-x { opacity: 1; }
+@media (hover: none) { .mc-sign-x { opacity: 1; } }

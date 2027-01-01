@@ -1,0 +1,235 @@
+{
+  "gallery": [
+    {
+      "id": "357a75d7cf55e8aa44b2",
+      "title": "IMG 20250527 WA0004",
+      "date": "2025-05-27",
+      "frame": "#9b6dff"
+    },
+    {
+      "id": "493e8b1b1b67d6d3ae45",
+      "title": "IMG 20250323 WA0003",
+      "date": "2025-05-11",
+      "frame": "#9b6dff"
+    }
+  ],
+  "letters": [
+    {
+      "id": "5d0cbb3b9e7e126d61e4-l",
+      "title": "Open me later",
+      "from": "Me",
+      "unlock": "2099-01-01"
+    },
+    {
+      "id": "fb3acaae5ca2c4c5bb62-l",
+      "title": "A first letter",
+      "from": "Me",
+      "unlock": "2020-01-01"
+    }
+  ],
+  "stickers": [
+    {
+      "id": "da92b7470421cd4e7f29"
+    },
+    {
+      "id": "c4c4d6382f35fdb0864b"
+    },
+    {
+      "id": "523f9c6505e5893aabfe"
+    },
+    {
+      "id": "9686662753e0f7663de1"
+    },
+    {
+      "id": "983981cabb4bdea9ca8a"
+    },
+    {
+      "id": "fe39b3b75c76138ae22a"
+    },
+    {
+      "id": "6790f593706f5fadd437"
+    },
+    {
+      "id": "7116e866800da9703320"
+    },
+    {
+      "id": "0fa74349f75b93100107"
+    }
+  ],
+  "songs": [
+    {
+      "id": "1154e5a3c681cf935c7c-song",
+      "title": "EFJ Original",
+      "mime": "audio/mpeg"
+    }
+  ],
+  "gifts": [
+    {
+      "type": "download",
+      "title": "A picture for you",
+      "file": "retarded tung.jpg",
+      "note": "There is more to this picture than meets the eye.",
+      "id": "b859752d2a8f5696d0df-g",
+      "name": "retarded tung.jpg",
+      "mime": "image/jpeg"
+    },
+    {
+      "type": "wordle",
+      "title": "Guess it",
+      "word": "eat your shoes nigger",
+      "hint": "Edit content/gifts.json to set your own word.",
+      "reward": "You got it! 💜"
+    },
+    {
+      "type": "empty",
+      "title": "Later…"
+    },
+    {
+      "type": "letter",
+      "title": "A tiny letter",
+      "from": "Me",
+      "unlock": "",
+      "text": "Edit me in content/gifts.json."
+    },
+    {
+      "type": "minecraft",
+      "title": "Minecraft",
+      "items": [
+        "torch",
+        "bow",
+        "diamond",
+        "book",
+        "cake",
+        "tulip",
+        "potion",
+        "chicken"
+      ],
+      "from": "me",
+      "message": "Yo,\n\nali smells like socks.\nEdit this text in content/gifts.json (the \"message\" field)."
+    },
+    {
+      "type": "riddle",
+      "title": "A direct question",
+      "question": "What is the answer to this question?",
+      "answer": "what",
+      "hint": "Try taking the wording at face value."
+    }
+  ],
+  "decor": {
+    "bg-tile": "00cc9ad0de9915ef4789",
+    "bg": "36bfd7f8bcc3f97781e1",
+    "bow": "750f274231afc871a633",
+    "envelope": "02a19bccb005cf5d30db",
+    "frame": "c7158a4b6a2ad28a88b2",
+    "giftbox": "289d6821575d6d73c6fb",
+    "lace-bottom": "4c71961b6e9c0891033d",
+    "lace-top": "301e7ff8b3b000c5975d",
+    "paper": "9976484ff75175bfa0d3",
+    "titlebar": "30161beab25472389cb1"
+  },
+  "decor1": {
+    "img3": "45af87282f6f415fc0ac-q",
+    "img3m": "45af87282f6f415fc0ac-qm",
+    "img4": "b1b21ab497cdbec2c587-q",
+    "img6": "ce9a2abf193b9e7c1c22-q",
+    "img7": "52967f3dc857372b7dd8-q",
+    "img8": "82d3fda9d90fa188630f-q"
+  },
+  "decor2": {
+    "box": "ae8968418d8065375b64-v",
+    "img1": "d5abad6cbfd1ee71fad9-h",
+    "img1t": "d5abad6cbfd1ee71fad9-img1t",
+    "img1tRatio": "2.0187",
+    "img1b": "d5abad6cbfd1ee71fad9-img1b",
+    "img1bRatio": "1.2058",
+    "img10": "9470438fbb9aab46d9a2-v",
+    "img11": "789a5aee5ca18586b7c9-v",
+    "img12": "08c01fc73d6e2ad615b3-v",
+    "img2": "5a7b88a84f35850ed4ce-sq",
+    "img3": "5768dbc510f9c4070252-h",
+    "img4": "8744b782e9755b1afa95-h",
+    "img5": "4f3f3865c654e9ed5ca3-h",
+    "img6": "4500116f4a73d719b135-sq",
+    "img9": "4768ff64ce2637d70138-h",
+    "leaf": "6ea34a83c50d9122d58c-v",
+    "leafbro": "7dc788489c179bef2cab-v",
+    "lo1": "5e1dc1c0d2a4bfd61da7-strip",
+    "loh": "788f3de9b1cf05f47b96-v",
+    "mcleaf": "6c164f0f2d497fe57864-v"
+  },
+  "decor4": {
+    "dot": "774fdbb6ebc32ca4b2f2-dot",
+    "k1": "9a9c74e66ac3a138fbc0-k1",
+    "k1solid": "9a9c74e66ac3a138fbc0-k1-solid",
+    "k10": "087020e1716e4cb2e9b5-k10",
+    "k11": "3b8e39d1938d660e8e28-k11",
+    "k12": "f0a0bf4cf8d6716294b9-k12",
+    "k13": "1cfb66011819fdb0931f-k13",
+    "k14": "51bd6c26b4a6d2e4f8ea-k14",
+    "k2": "77f6a63bbf63f40b9158-k2",
+    "k3": "9f83cf897f6c1e6f5cdc-k3",
+    "k4": "91d60a81fa2a42660f2d-k4",
+    "k5": "13eb0cdcd8c500e2913a-k5",
+    "k6": "7b32a5f0d54a9f9d2307-k6",
+    "k7": "c78765f45d7f60c76ffc-k7",
+    "k8": "de8326759fb6428488b9-k8",
+    "k9": "70db0418b296c410a16f-k9"
+  },
+  "details": {
+    "h1": "83cc046345d96996131b-bar",
+    "h2": "ba148e25430c6b752034-bar",
+    "h3": "4c2f3be79df025b5abce-bar",
+    "image1": "1f43c3f2654dfd526750-bar",
+    "image10": "576a626bba70bc7cff2c-bar",
+    "image11": "4a2a8e8aa09886f7993b-bar",
+    "image12": "1143dee6d2270936619a-bar",
+    "image13": "5326c6cfdce2b1bb645b-bar",
+    "image14": "9c47044273891c6445e2-bar",
+    "image15": "22d7dc73eefb1da9da37-bar",
+    "image16": "762a7dedd2161fcae7bd-bar",
+    "image17": "f9be0d6aab413a9b4421-bar",
+    "image18": "b1fb5cc79a813792a165-bar",
+    "image19": "2bd4136bc055a89bd4a3-bar",
+    "image2": "072cc81022d940d66104-bar",
+    "image20": "768b9b317a3ecfb48369-bar",
+    "image21": "d313eab00c3911eabd31-bar",
+    "image22": "f67276aa9729eac8fd93-bar",
+    "image23": "f9fc09ae0825f566c59d-bar",
+    "image24": "95da877deabe39a49757-bar",
+    "image4": "df4d4e020e5d556ff416-bar",
+    "image5": "95b4a105ed2f97ea7868-bar",
+    "image6": "f6a30aea28bfc005ad45-bar",
+    "image7": "6487fc3d6e832879d760-bar",
+    "image8": "2cbb622c1960f978efbd-bar",
+    "image9": "8841bc620e9d8ec40065-bar",
+    "miku": "184b5c87420c754f85c4-hair",
+    "sh1": "7a4167d8ec92bf5a2aa0-deco",
+    "sh2": "7a4167d8ec92bf5a2aa0-deco",
+    "sh3": "885817ff980ecc1c3594-deco",
+    "sign": "f446b267a18719f3b66b-deco",
+    "teto": "f346fae29c8af12c3926-hair"
+  },
+  "mc": {
+    "book": "8854035680470d344141-m",
+    "bow": "50d77173b71989473b53-m",
+    "cake": "06e7b018c71ff90c1e37-m",
+    "clay": "735b0b2b47036cc4fa8e-m",
+    "copper": "825a56e9078cbb787431-m",
+    "crafting": "077374f0ed2dae29070d-m",
+    "emerald": "38d1ae88ef2348210d2c-m",
+    "enchanted": "32d67f78ecd70dcd528d-m",
+    "gold": "9b33da2b18e65facbe26-m",
+    "golden-pickaxe": "be1cd4efdf7d778984ce-m",
+    "paper": "f18b856e9c77a94587e2-m",
+    "pot": "beacbe852ef978cb469b-m",
+    "potion": "61c6585ae830e2be50a3-m",
+    "sign": "355f7cd7e9ad1ed8a220-m",
+    "spy-shi": "2745270ad42890cdf1b9-m",
+    "stick": "72809893301793b8a77e-m",
+    "torch": "ddf7356da36b701eab80-m",
+    "tulip": "e825fd8591f607a401f7-m",
+    "wall-2": "644cd7cc7a1abd54177b-m",
+    "wall": "6c7d305167cff7a9e2c6-m"
+  },
+  "used": 3552276
+}

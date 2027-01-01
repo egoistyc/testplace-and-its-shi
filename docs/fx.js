@@ -53,3 +53,53 @@
 
 // the new fonts are a bit wider: let the Home boxes re-fit their text once they arrive
 document.fonts?.addEventListener('loadingdone', () => dispatchEvent(new Event('resize')));
+
+/* The portable box. It starts in its spot on Home; once dragged out it stays with you on every page.
+   Dropping it near its spot on Home parks it again (only that: clicks never send it back). The place is remembered on this computer. */
+(() => {
+  const box = document.getElementById('pbox'), app = document.getElementById('app');
+  if (!box || !app) return;
+  const read = () => { try { const p = JSON.parse(localStorage.getItem('pp-box')); return p && isFinite(p.x) && isFinite(p.y) ? p : null; } catch { return null; } };
+  let place = read(), held = null;                              // place: null = parked, else 0..1 across the window
+  const keep = () => { try { localStorage.setItem('pp-box', JSON.stringify(place)); } catch { /* private window */ } };
+  const unit = () => Math.min(innerWidth / 480, innerHeight / 338);
+  const size = () => ({ w: unit() * 126.8, h: unit() * 81.2 });
+  const dock = () => { const u = unit(), left = (innerWidth - u * 480) / 2; return { x: left + u * 305.4, y: u * 230.3 }; };
+  const home = () => document.body.dataset.theme === 'home';
+  const put = (x, y) => { box.style.left = x + 'px'; box.style.top = y + 'px'; };
+  function show() {
+    const { w, h } = size();
+    box.style.width = w + 'px'; box.style.height = h + 'px';
+    box.hidden = !place && !home() && !held;
+    if (held) return;
+    if (place) put(place.x * Math.max(0, innerWidth - w), place.y * Math.max(0, innerHeight - h));
+    else { const d = dock(); put(d.x, d.y); }
+  }
+  box.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    const r = box.getBoundingClientRect();
+    held = { dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, moved: false };
+    box.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!held) return;
+    if (!held.moved && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 4) return;
+    held.moved = true; box.classList.add('held');
+    const { w, h } = size();
+    put(Math.max(0, Math.min(innerWidth - w, e.clientX - held.dx)), Math.max(0, Math.min(innerHeight - h, e.clientY - held.dy)));
+  });
+  const drop = () => {
+    if (!held) return;
+    if (held.moved) {
+      const { w, h } = size(), x = parseFloat(box.style.left), y = parseFloat(box.style.top), d = dock();
+      place = home() && Math.hypot(x - d.x, y - d.y) < w * .3 ? null : { x: x / Math.max(1, innerWidth - w), y: y / Math.max(1, innerHeight - h) };
+      keep();
+    }
+    held = null; box.classList.remove('held'); show();
+  };
+  box.addEventListener('pointerup', drop); box.addEventListener('pointercancel', drop);
+  addEventListener('resize', show);
+  new MutationObserver(show).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(show).observe(app, { attributes: true, attributeFilter: ['hidden'] });
+  show();
+})();

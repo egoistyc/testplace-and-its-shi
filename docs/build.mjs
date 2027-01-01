@@ -170,8 +170,8 @@ async function gifts() {
   const f = 'content/gifts.json';              // your gift boxes: edit this file
   await mkdir('content/gifts', { recursive: true });
   if (!(await exists(f))) await writeFile(f, JSON.stringify([
-    { type: 'download', title: 'A picture for you', file: 'put-your-image-here.jpg', note: 'This one easy bro' },
-    { type: 'wordle', title: 'Guess it', word: 'change', hint: 'Edit content/gifts.json to set your own word.', reward: 'Yay u got it' },
+    { type: 'download', title: 'A picture for you', file: 'put-your-image-here.jpg', note: 'There is more to this picture than meets the eye.' },
+    { type: 'wordle', title: 'Guess it', word: 'change', hint: 'Edit content/gifts.json to set your own word.', reward: 'You got it! 💜' },
     { type: 'empty', title: 'Later…' },
     { type: 'letter', title: 'A tiny letter', from: 'Me', unlock: '', text: 'Edit me in content/gifts.json.' },
   ], null, 2));
@@ -277,6 +277,34 @@ async function cutMargins(src) {
 //   Image5 = the two angled boxes with the flowers (storage + days of us), Image6 = purple page background,
 //   Image9 = side checker strip, Image10 = three purple squares, Image11 = big olive bar, Image12 = thin olive bar,
 //   leaf = side vines, leafbro = hanging garland, loh = berry vine, mcleaf = pixel leaves
+// How far apart the lines of a grid picture are, across and down (0 if it has no regular grid).
+async function gridCell(src) {
+  const { data, info } = await sharp(src).flatten({ background: '#fff' }).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const period = (length, other, at) => {
+    const line = Array.from({ length }, (_, i) => { let sum = 0; for (let j = 0; j < other; j++) sum += data[at(i, j) * info.channels]; return sum / other; });
+    const reach = Math.max(8, length >> 4);
+    const flat = line.map((v, i) => { const near = line.slice(Math.max(0, i - reach), i + reach + 1); return v - near.reduce((a, b) => a + b, 0) / near.length; });
+    const match = [];
+    for (let lag = 0; lag <= length / 3; lag++) { let sum = 0; for (let i = 0; i + lag < length; i++) sum += flat[i] * flat[i + lag]; match[lag] = sum / (length - lag); }
+    let top = 0;
+    for (let lag = 6; lag < match.length; lag++) top = Math.max(top, match[lag]);
+    if (top < match[0] * 0.25) return 0;
+    for (let lag = 6; lag < match.length - 1; lag++) if (match[lag] >= top * 0.7 && match[lag] >= match[lag - 1] && match[lag] >= match[lag + 1]) return lag;
+    return 0;
+  };
+  return { x: period(info.width, info.height, (i, j) => j * info.width + i), y: period(info.height, info.width, (i, j) => i * info.width + j), width: info.width, height: info.height };
+}
+
+// A grid picture that was saved stretched gets its squares made square again (the width stays as it is).
+async function squareGrid(src, label) {
+  const small = await sharp(src).resize({ width: 1600, withoutEnlargement: true }).png().toBuffer();
+  const cell = await gridCell(small), ratio = cell.x && cell.y ? cell.x / cell.y : 1;
+  const fix = Math.abs(ratio - 1) > 0.06 && ratio > 0.4 && ratio < 2.5;
+  if (fix) console.log(`  ${label}: its squares were stretched (${cell.x} x ${cell.y}), made square`);
+  const pic = fix ? sharp(small).resize({ width: cell.width, height: Math.round(cell.height * ratio), fit: 'fill' }) : sharp(small);
+  return pic.webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+}
+
 async function decor2() {
   const dir = 'content/decor2';
   await mkdir(dir, { recursive: true });
@@ -284,7 +312,27 @@ async function decor2() {
   for (const f of (await readdir(dir)).filter((f) => IMG.test(f))) {
     const base = path.parse(f).name;
     const m = base.match(/image\s*(1[0-2]|[1-69])(?!\d)/i);                  // Image1.png, image12.PNG ... all fine
-    const leafName = base.match(/(leafbro|mcleaf|loh|leaf)$/i)?.[1].toLowerCase();
+    if (/(^|[^a-z])lo ?1$/i.test(base)) {                                    // the fading checker strip, kept purple-end up
+      const src = await readFile(path.join(dir, f)), id = sha(src);
+      await ensure(`${id}-strip`, async () => {
+        let pic = await cutMargins(src);
+        const size = await sharp(pic).metadata();
+        if (size.width > size.height) pic = await sharp(pic).rotate(90).png().toBuffer();
+        const { data, info } = await sharp(pic).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        const green = (from, to) => {
+          let sum = 0, n = 0;
+          for (let i = Math.floor(info.height * from) * info.width * 4; i < Math.floor(info.height * to) * info.width * 4; i += 4)
+            if (data[i + 3] > 40) { sum += data[i + 1] - (data[i] + data[i + 2]) / 2; n++; }
+          return n ? sum / n : 0;
+        };
+        const out2 = sharp(pic);
+        if (green(0, 0.3) > green(0.7, 1)) out2.flip();
+        return out2.resize({ height: 1400, withoutEnlargement: true }).webp({ quality: 94, alphaQuality: 100 }).toBuffer();
+      });
+      out.lo1 = `${id}-strip`;
+      continue;
+    }
+    const leafName = base.match(/(leafbro|mcleaf|loh|leaf|^box)$/i)?.[1].toLowerCase();
     if (!m && !leafName) { console.log(`  ! decor2: "${f}" is not a known name, ignored`); continue; }
     const name = m ? 'img' + m[1] : leafName;
     if (leafName || ['img10', 'img11', 'img12'].includes(name)) {
@@ -295,6 +343,11 @@ async function decor2() {
       continue;
     }
     const src = await readFile(path.join(dir, f)), id = sha(src);
+    if (name === 'img2' || name === 'img6') {                                 // the green grid panel and the purple background
+      await ensure(`${id}-sq`, () => squareGrid(src, f));
+      out[name] = `${id}-sq`;
+      continue;
+    }
     await ensure(`${id}-h`, () => sharp(src).resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 92, alphaQuality: 100 }).toBuffer());
     out[name] = `${id}-h`;
     if (name === 'img1') {
@@ -316,7 +369,7 @@ async function decor2() {
       } else console.log('  ! decor2: could not find two checkerboards in Image1 (expected a transparent gap between them)');
     }
   }
-  const missing = ['img1', 'img2', 'img3', 'img4', 'img5', 'img6', 'img9', 'img10', 'img11', 'img12', 'leaf', 'leafbro', 'loh', 'mcleaf'].filter((n) => !out[n]);
+  const missing = ['img1', 'img2', 'img3', 'img4', 'img5', 'img6', 'img9', 'img10', 'img11', 'img12', 'leaf', 'leafbro', 'loh', 'mcleaf', 'lo1', 'box'].filter((n) => !out[n]);
   if (missing.length) console.log('  ! home art MISSING from content/decor2: ' + missing.join(', '));
   console.log('  home art: ' + (Object.keys(out).filter((k) => !k.endsWith('Ratio')).join(', ') || '(none yet, put Image1-6, Image9-12, leaf, leafbro, loh, mcleaf in content/decor2/)'));
   return out;
@@ -398,6 +451,12 @@ async function details() {
       out[bar] = id;
       continue;
     }
+    if (/^(sh[123]|sign)$/i.test(stem)) {                  // the little side shelves (sh1 sh2 sh3) and the board of the placeable sign
+      const src = await readFile(path.join(dir, f)), id = sha(src) + '-deco';
+      await ensure(id, async () => sharp(await cutMargins(src)).resize({ width: 800, withoutEnlargement: true, kernel: 'nearest' }).webp({ quality: 94, alphaQuality: 100 }).toBuffer());
+      out[stem.toLowerCase()] = id;
+      continue;
+    }
     const name = stem.match(/teto|miku/i)?.[0].toLowerCase();
     if (!name) continue;                                   // other pictures in here are not used yet
     const src = await readFile(path.join(dir, f)), id = sha(src) + '-hair';
@@ -406,6 +465,8 @@ async function details() {
   }
   console.log('  snowman hair: ' + (['teto', 'miku'].filter((n) => out[n]).join(', ') || '(none, put "teto hair" and "miku hair" in content/details)'));
   const missing = [...Array.from({ length: 24 }, (_, i) => 'image' + (i + 1)), 'h1', 'h2', 'h3'].filter((n) => !out[n]);
+  const deco = ['sh1', 'sh2', 'sh3', 'sign'].filter((n) => !out[n]);
+  console.log('  shelves and sign: ' + (deco.length ? 'MISSING ' + deco.join(', ') + ' (content/details)' : 'all there'));
   console.log('  top bar pieces: ' + (missing.length ? 'MISSING ' + missing.join(', ') : 'all there'));
   return out;
 }

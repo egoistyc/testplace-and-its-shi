@@ -13,11 +13,11 @@
   <link rel="stylesheet" href="minecraft.css">
   <link rel="stylesheet" href="app-theme.css?v=20261215c">
   <link rel="stylesheet" href="ice-theme.css?v=20261215c">
-  <link rel="stylesheet" href="drawings-theme.css?v=20261230">
-  <link rel="stylesheet" href="home-theme.css?v=20261230">
+  <link rel="stylesheet" href="drawings-theme.css?v=20261238">
+  <link rel="stylesheet" href="home-theme.css?v=20261241">
   <link rel="stylesheet" href="little-theme.css?v=20261231">
-  <link rel="stylesheet" href="fx.css?v=6">
-  <link rel="stylesheet" href="bar.css?v=3">
+  <link rel="stylesheet" href="fx.css?v=12">
+  <link rel="stylesheet" href="bar.css?v=7">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -99,7 +99,12 @@
         <!-- Home art (content/decor2). Positions copy the 480x360 mockup; see home-theme.css -->
         <div class="hm-side hm-side-l" aria-hidden="true"><i></i><b></b></div>
         <div class="hm-side hm-side-r" aria-hidden="true"><i></i><b></b></div>
+        <div class="hm-shelf hm-shelf-1" aria-hidden="true"></div>
+        <div class="hm-shelf hm-shelf-2" aria-hidden="true"></div>
+        <div class="hm-shelf hm-shelf-3" aria-hidden="true"></div>
         <div class="hm-panel"></div>
+        <div class="hm-strip hm-strip-l" aria-hidden="true"></div>
+        <div class="hm-strip hm-strip-r" aria-hidden="true"></div>
         <div class="hm-check hm-check-top"></div>
         <div class="hm-check hm-check-bottom"></div>
 
@@ -202,6 +207,7 @@
         <div id="gift" class="giftview" hidden></div>
       </section>
     </main>
+    <button id="pbox" type="button" class="pbox" aria-label="portable box: drag it to carry it around" title="drag me"></button>
   </div>
 
   <div id="modalBackdrop" class="fixed inset-0 z-[90] hidden flex items-center justify-center bg-ink/45 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -213,11 +219,14 @@
 
   <div class="dg-side dg-side-l" aria-hidden="true"></div>
   <div class="dg-side dg-side-r" aria-hidden="true"></div>
+  <div class="dg-shelf" style="--y:147" aria-hidden="true"></div>
+  <div class="dg-shelf" style="--y:361" aria-hidden="true"></div>
+  <div class="dg-shelf" style="--y:447" aria-hidden="true"></div>
   <div class="dg-mascot" aria-hidden="true"></div>
   <div class="fixed bottom-4 left-4 z-40 flex gap-2">
     <button id="wishesTab" class="rounded-full border border-white/80 bg-white/80 px-3 py-3 font-mono text-[10px] text-ink shadow-lg backdrop-blur transition hover:-translate-y-0.5 sm:px-4 sm:text-[11px]" onclick="openWishesModal()">♡ wishes</button>
-    <button id="trayBtn" class="rounded-full border border-white/80 bg-white/80 px-3 py-3 font-mono text-[10px] text-ink shadow-lg backdrop-blur transition hover:-translate-y-0.5 sm:px-4 sm:text-[11px]">♡ stickers</button>
-    <button id="paintTab" class="rounded-full border border-white/80 bg-white/80 px-3 py-3 font-mono text-[10px] text-ink shadow-lg backdrop-blur transition hover:-translate-y-0.5 sm:px-4 sm:text-[11px]" aria-label="Open paint panel" hidden>✎ paint</button>
+    <button id="trayBtn" class="rounded-full border border-white/80 bg-white/80 px-3 py-3 font-mono text-[10px] text-ink shadow-lg backdrop-blur transition hover:-translate-y-0.5 sm:px-4 sm:text-[11px]">stickers</button>
+    <button id="paintTab" class="rounded-full border border-white/80 bg-white/80 px-3 py-3 font-mono text-[10px] text-ink shadow-lg backdrop-blur transition hover:-translate-y-0.5 sm:px-4 sm:text-[11px]" aria-label="Open paint panel" hidden>paint</button>
   </div>
   <button id="musicTab" class="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-white/80 bg-white/80 px-4 py-3 font-mono text-[11px] text-ink shadow-lg backdrop-blur transition hover:-translate-y-0.5" hidden><span class="music-ico">♫</span><span id="songCount">songs</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
 
@@ -273,9 +282,9 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="config.js"></script>
-  <script src="minecraft.js?v=20261230"></script>
-  <script src="app.js?v=20261236"></script>
-  <script src="fx.js?v=4"></script>
-  <script src="snow.js?v=5"></script>
+  <script src="minecraft.js?v=20270102"></script>
+  <script src="app.js?v=20261242"></script>
+  <script src="fx.js?v=6"></script>
+  <script src="snow.js?v=13"></script>
 </body>
 </html>

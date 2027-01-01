@@ -135,7 +135,7 @@
   function setStrip(open, save) {
     const { strip, tab } = st;
     if (open) { const p = document.getElementById('paint'); if (p) p.classList.remove('open'); }
-    strip.classList.toggle('open', open); tab.classList.toggle('open', open); tab.textContent = open ? '✕' : '⛏ items';
+    strip.classList.toggle('open', open); tab.classList.toggle('open', open); tab.textContent = open ? '✕ close' : 'items';
     if (save) set('open', open);
   }
   const inStrip = (x, y) => { const r = st.strip.getBoundingClientRect(); return st.strip.classList.contains('open') && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
@@ -216,6 +216,7 @@
       return backToStrip(c);
     }
     if (!panelUp && c.n === 'pot') { placePot(cx, cy, t); return backToStrip(c); }
+    if (!panelUp && c.n === 'sign') { placeSign(cx, cy, t); return backToStrip(c); }
     if (panelUp || c.src === 'copy') return backToStrip(c);
     float(c.n, cx + scrollX - 28, cy + scrollY - 28, true); savePos(); sfx('drop');
   }
@@ -278,6 +279,7 @@
     else if (SPY.includes(n)) { scope ? stopScope() : startScope(); }
     else if (n === 'cake') eat();
     else if (n === 'pot') placePot(cx, cy, target);
+    else if (n === 'sign') { const c = carry; if (placeSign(cx, cy, target)) { endCarry(); backToStrip(c); } }
     else if (n === 'tulip') { const pd = target.closest && target.closest('.mc-pot'); if (pd) plantIn(pd, cx, cy); else { pop('it only fits in a pot', cx, cy - 10, '#ffd0d0'); shake(f.firstChild); } }
     else if (n === 'potion') {
       sfx('drink'); burst(cx, cy - 10, ['#ff7ac8', '#ffb3e6', '#fff'], 14, { spread: 40, up: 40, size: 7 }); pop('glug glug', cx, cy - 20, '#ffb3e6');
@@ -395,13 +397,91 @@
     if (o.del) { pots.delete(o.u); const d = document.querySelector(`.mc-pot[data-id="${o.u}"]`); if (d) d.remove(); if (tip) tip.hidden = true; return; }
     pots.set(o.u, o); if (api) drawPot(o);
   };
+  /* ---- signs: use the sign item to put a board on the page; drag it, write on it; shared like the pots ---- */
+  const signs = new Map();
+  const signNode = (u) => document.querySelector(`.mc-sign[data-id="${u}"]`);
+  function emitSign(o) {
+    if (o.del) signs.delete(o.u); else signs.set(o.u, o);
+    if (typeof live !== 'undefined' && live && typeof send === 'function') send(o); else set('signs', [...signs.values()]);
+  }
+  function placeText(d, p) {
+    const q = potXY(p); d.style.left = q.x + 'px'; d.style.top = q.y + 'px'; d.hidden = p.v !== viewNow();
+    const t = d.querySelector('textarea'); if (document.activeElement !== t) t.value = p.text || '';
+  }
+  function drawSign(p) {
+    let d = signNode(p.u);
+    if (!d) {
+      d = el('div', 'mc-sign', document.body); d.dataset.id = p.u; d.title = 'drag to move, double-click to write';
+      const t = el('textarea', '', d); t.maxLength = 90; t.spellcheck = false; t.placeholder = 'write here…'; t.setAttribute('aria-label', 'sign text');
+      const x = el('button', 'mc-sign-x', d); x.type = 'button'; x.textContent = '×'; x.title = 'remove this sign'; x.setAttribute('aria-label', 'remove this sign');
+      let wait = 0, drag = null;
+      const save = () => { clearTimeout(wait); const now = signs.get(p.u); if (now && (now.text || '') !== t.value) emitSign({ ...now, text: t.value }); };
+      t.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(save, 1500); });
+      t.addEventListener('blur', save);
+      t.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') t.blur(); });
+      x.onclick = (e) => {
+        e.stopPropagation(); const now = signs.get(p.u); if (!now) return; clearTimeout(wait);
+        const r = d.getBoundingClientRect(); emitSign({ t: 'sgn', u: now.u, v: now.v, del: 1 }); d.remove();
+        burst(r.left + r.width / 2, r.top + r.height / 2, ['#b8955a', '#8a6a38', '#d9bd80'], 16, { spread: 50 });
+      };
+      d.addEventListener('pointerdown', (e) => {
+        if (carry || e.button > 0 || e.target === x || (e.target === t && document.activeElement === t)) return;
+        e.preventDefault();
+        drag = { x: e.clientX, y: e.clientY, left: parseFloat(d.style.left), top: parseFloat(d.style.top), moved: false };
+        d.setPointerCapture(e.pointerId);
+      });
+      d.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const mx = e.clientX - drag.x, my = e.clientY - drag.y;
+        if (!drag.moved && Math.hypot(mx, my) < 4) return;
+        drag.moved = true; d.classList.add('held'); t.blur();
+        d.style.left = drag.left + mx + 'px'; d.style.top = drag.top + my + 'px';
+      });
+      const letGo = () => {
+        if (!drag) return;
+        const was = drag; drag = null; d.classList.remove('held');
+        const now = signs.get(p.u); if (!now) return;
+        if (!was.moved) return;                                                // one click does nothing: double-click to write
+        const r = winBox(), w = d.offsetWidth / 2, h = d.offsetHeight / 2;
+        const cx = clamp(parseFloat(d.style.left), scrollX + w, scrollX + innerWidth - w), cy = Math.max(h, parseFloat(d.style.top));
+        const moved = { ...now, text: t.value, dx: Math.round(cx - (r.left + scrollX + r.width / 2)), dy: Math.round(cy - (r.top + scrollY)) };
+        emitSign(moved); placeText(d, moved);
+      };
+      d.addEventListener('dblclick', (e) => { if (!carry && e.target !== x) t.focus(); });
+      d.addEventListener('pointerup', letGo); d.addEventListener('pointercancel', letGo);
+    }
+    placeText(d, p);
+    return d;
+  }
+  function placeSign(cx, cy, target) {
+    if ((target.closest && target.closest('#mcStrip,#mcTab,#mcPanel,.mc-wall,.mc-sign')) || cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight) {
+      pop('not here', cx, cy - 10, '#ffd0d0'); if (carry) shake(carry.f.firstChild); return false;
+    }
+    const r = winBox();
+    const p = { t: 'sgn', u: crypto.randomUUID(), v: viewNow(), text: '', dx: Math.round(cx + scrollX - (r.left + scrollX + r.width / 2)), dy: Math.round(cy + scrollY - (r.top + scrollY)) };
+    emitSign(p); const d = drawSign(p); bounce(d); sfx('place');
+    setTimeout(() => d.querySelector('textarea').focus(), 60);
+    return true;
+  }
+  addEventListener('pointerdown', (e) => {                                      // pressing anywhere else finishes writing, even on the snow
+    const s = document.activeElement?.closest?.('.mc-sign'); if (s && !s.contains(e.target)) document.activeElement.blur();
+  }, true);
+  window.mcSign = (o) => {                                                      // called by app.js for every sign event in the log
+    if (o.del) { signs.delete(o.u); signNode(o.u)?.remove(); return; }
+    signs.set(o.u, o); drawSign(o);
+  };
+
   window.mcView = (v) => {                                                      // called by app.js when you switch tabs
+    signs.forEach((p) => { const d = signNode(p.u); if (d) placeText(d, p); });
     pots.forEach((p) => { const d = document.querySelector(`.mc-pot[data-id="${p.u}"]`); if (d) { d.hidden = p.v !== v; const q = potXY(p); d.style.left = q.x + 'px'; d.style.top = q.y + 'px'; } });
   };
   window.mcInit = (apiIn) => {                                                  // called by app.js on start, even if this gift was never opened
     api = apiIn;
     if (!(typeof live !== 'undefined' && live)) get('pots2', []).forEach((p) => pots.set(p.u, p));
     pots.forEach((p) => drawPot(p));
+    if (!(typeof live !== 'undefined' && live)) get('signs', []).forEach((p) => signs.set(p.u, p));
+    (window.signInbox || []).splice(0).forEach(window.mcSign);
+    signs.forEach(drawSign);
     addEventListener('resize', () => window.mcView(viewNow()));
   };
 

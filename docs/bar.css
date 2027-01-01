@@ -69,3 +69,48 @@ html.has-bar body[data-theme="drawings"] { --bar-bg: var(--bar-image3); --bar-he
 @media (min-width: 761px) { html.has-bar body[data-theme="drawings"] .dg-head { margin-top: calc(var(--b) * 148); } }
 
 html.bar-wait body #app header { visibility: hidden; }
+
+/* songs, paint and items: three matching tabs on the right edge (measured from a 1231 x 727 mockup) */
+html body { --tab: min(calc(100vw / 1231), calc(100vh / 727)); }
+html body #musicTab:not([hidden]), html body #paintTab:not([hidden]), html body #mcTab {
+  position: fixed !important; right: 0 !important; left: auto !important; bottom: auto !important; box-sizing: border-box !important;
+  display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 0 !important;
+  width: calc(var(--tab) * 130) !important; min-width: 84px; height: calc(var(--tab) * 41) !important; min-height: 28px; margin: 0 !important; padding: 0 0 0 calc(var(--tab) * 10) !important;
+  writing-mode: horizontal-tb !important; transform: none; translate: none; animation: none !important;
+  background: #d9e4bf !important; border: 2px solid #b4a5c6 !important; border-right: 0 !important; border-radius: 9px 0 0 9px !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: #000 !important; font: 700 max(14px, calc(var(--tab) * 22))/1 Calibri, Carlito, 'Segoe UI', sans-serif !important; letter-spacing: 0 !important; text-shadow: none !important; cursor: pointer;
+}
+html body #musicTab:not([hidden]) { top: calc(100vh * 316 / 727) !important; z-index: 36 !important; }
+html body #paintTab:not([hidden]) { top: calc(100vh * 378 / 727) !important; z-index: 36 !important; }
+html body #mcTab { top: calc(100vh * 440 / 727) !important; }
+html body #musicTab:not([hidden]):hover, html body #paintTab:not([hidden]):hover, html body #mcTab:hover { filter: brightness(1.06); }
+#musicTab .music-ico, #musicTab .eq, #musicTab::before, #musicTab::after, #paintTab::before, #paintTab::after, #mcTab::before, #mcTab::after { display: none !important; }
+#musicTab #songCount { font: inherit !important; color: inherit !important; }
+body:has(#paint.open) #musicTab, body:has(#paint.open) #paintTab, body:has(#paint.open) #mcTab { display: none !important; }
+
+/* the stickers button: a matching green pill */
+html body { --tab: min(calc(100vw / 1231), calc(100vh / 727)); }
+html body #trayBtn {
+  position: fixed !important; left: calc(100vw * 62 / 1231) !important; right: auto !important; top: auto !important; bottom: calc(100vh * 15 / 727) !important; z-index: 40;
+  box-sizing: border-box !important; width: calc(var(--tab) * 149) !important; min-width: 96px; height: calc(var(--tab) * 62) !important; min-height: 36px; margin: 0 !important; padding: 0 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  background: #d9e4bf !important; border: 2px solid #b4a5c6 !important; border-radius: 999px !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: #000 !important; font: 400 max(14px, calc(var(--tab) * 22))/1 Calibri, Carlito, 'Segoe UI', sans-serif !important; letter-spacing: 0 !important; text-shadow: none !important; animation: none !important;
+}
+html body #trayBtn::before, html body #trayBtn::after { display: none !important; }
+html body #trayBtn:hover { filter: brightness(1.06); }
+/* on Home the bottom left is taken by the days box, so it stays on the right there */
+html body[data-theme="home"] #trayBtn { left: auto !important; right: calc(100vw * 14 / 1231) !important; bottom: calc(100vh * 78 / 727) !important; }
+/* the wishes button makes room: bottom right */
+html body[data-theme="drawings"] #wishesTab, html body[data-theme="stuff"] #wishesTab { position: fixed !important; left: auto !important; right: 14px !important; bottom: 14px !important; }
+
+/* items bar open: everything on the right edge steps aside for it, nothing overlaps */
+html body:has(#mcStrip.open) :is(#musicTab, #paintTab, #mcTab) { right: 72px !important; }
+html body:has(#mcStrip.open) #mcStrip { z-index: 41; }
+html body[data-theme="home"]:has(#mcStrip.open) #trayBtn { right: calc(100vw * 14 / 1231 + 72px) !important; }
+html body[data-theme="drawings"]:has(#mcStrip.open) #wishesTab, html body[data-theme="stuff"]:has(#mcStrip.open) #wishesTab { right: 86px !important; }
+
+/* windows you open go over the snow and the portable box (which sit at 33-35) */
+html body #mcPanel { z-index: 45; }
+html body.mc-inv-open #mcStrip, html body.mc-inv-open #mcTab { z-index: 46 !important; }
+html body #paint { z-index: 42; }

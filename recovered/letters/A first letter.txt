@@ -1,0 +1,2 @@
+Hello! If you can read this, the lock works.
+Replace this file with real letters. Change "unlock:" to a future date (YYYY-MM-DD) to seal one.

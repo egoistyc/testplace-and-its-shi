@@ -102,6 +102,7 @@ function apply(o) {
   else if (o.t === 'frm') { S.frm.set(o.id, o.c); S.dirtyImg = true; keepFrm(); }
   else if (o.t === 'hide') { S.hid.add(o.id); S.dirtyImg = true; keepFrm(); }
   else if (o.t === 'pot') window.mcPot && window.mcPot(o);
+  else if (o.t === 'sgn') window.mcSign ? window.mcSign(o) : (window.signInbox ||= []).push(o);
 }
 let busy = false;
 async function poll() {
@@ -721,7 +722,7 @@ function initSongs() {
   if (!list.length) return;
   const player = $('#music'), tab = $('#musicTab'), audio = $('#songAudio'), select = $('#songSelect'), cover = $('#songCover');
   const seek = $('#songSeek'), currentTime = $('#songCurrentTime'), durationTime = $('#songDuration');
-  $('#songCount').textContent = `${list.length} songs`;
+  $('#songCount').textContent = 'songs';
   tab.hidden = false;
   tab.onclick = () => { player.hidden = false; tab.hidden = true; renderStk(); };
   $('#musicClose').onclick = () => { player.hidden = true; tab.hidden = false; renderStk(); };

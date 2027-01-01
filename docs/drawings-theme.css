@@ -354,12 +354,18 @@ body[data-theme="drawings"] ::selection { background: rgba(255,170,160,.45); }
   body[data-theme="drawings"] .dg-pills { left: calc(var(--t) * 757); top: calc(var(--t) * 28); width: calc(var(--t) * 121); height: calc(var(--t) * 75); aspect-ratio: auto; grid-template-rows: 35fr 5fr 35fr; }
   body[data-theme="drawings"] .dg-pill { font-size: calc(var(--t) * 14); }
 
-  /* gallery box (img3): 807 x 427, drawings in 122-wide squares, 4 per row; grows downwards */
+  /* gallery box (img3): 807 x 427, drawings in 144-wide squares, 5 per row; grows downwards */
   body[data-theme="drawings"] .dg-gallery { box-sizing: border-box; width: calc(var(--t) * 807); min-height: calc(var(--t) * 427); aspect-ratio: auto; margin: 0 0 0 calc(50% - var(--t) * 407.5); background-size: 100% auto; }
-  body[data-theme="drawings"] #v-gallery.dg #g-gallery { grid-template-columns: repeat(4, calc(var(--t) * 122)); gap: calc(var(--t) * 24) calc(var(--t) * 78); align-items: start; padding: calc(var(--t) * 49) 0 calc(var(--t) * 40) calc(var(--t) * 42); }
+  body[data-theme="drawings"] #v-gallery.dg #g-gallery { grid-template-columns: repeat(5, calc(var(--t) * 144)); gap: calc(var(--t) * 18) calc(var(--t) * 14); justify-content: center; align-items: start; padding: calc(var(--t) * 24) 0 calc(var(--t) * 30); }
   body[data-theme="drawings"] #v-gallery.dg #g-gallery .tile.fr { min-width: 0; padding: 0; }
   body[data-theme="drawings"] #v-gallery.dg #g-gallery .tile.fr .cap b { font-size: calc(var(--t) * 13); }
 
   /* the character: 246 x 266, stays at the bottom left */
   body[data-theme="drawings"] .dg-mascot { left: calc(50vw - var(--t) * 506.5); top: calc(var(--t) * 429); bottom: auto; width: calc(var(--t) * 246); height: calc(var(--t) * 266); aspect-ratio: auto; background-size: contain; }
+}
+
+/* little shelves on the left strip (content/details/sh3) */
+.dg-shelf { display: none; }
+@media (min-width: 860px) {
+  body[data-theme="drawings"] .dg-shelf { display: block; position: fixed; z-index: 2; left: calc(var(--t) * 16); top: calc(var(--t) * var(--y)); width: calc(var(--t) * 153); height: calc(var(--t) * 13); background: var(--bar-sh3) 0 0 / 100% 100% no-repeat; pointer-events: none; }
 }
